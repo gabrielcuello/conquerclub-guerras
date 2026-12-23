@@ -1,10 +1,15 @@
 # cc_guerra.py — cálculo exacto de guerras de Conquer Club
 
+**Calculadora en el navegador:** https://TU_USUARIO.github.io/conquerclub-guerras/
+(no hace falta instalar nada).
+
 `cc_guerra.py` calcula **de forma exacta** el resultado de una guerra de Risk con las
 reglas de Conquer Club: un atacante con *A* tropas ataca a un defensor con *D* tropas,
 batalla tras batalla, hasta que el defensor se queda sin tropas o el atacante se queda
 con una sola. No hay simulación: la guerra se resuelve como una cadena de Markov
-absorbente (el fundamento está en `informe/markov_guerras.pdf`).
+absorbente. Como en cada batalla disminuye el total de tropas a + d, ningún estado
+(a, d) se repite y la cadena se resuelve exactamente recorriendo los estados en orden,
+con un coste proporcional a A × D.
 
 Para cada guerra da:
 
@@ -24,10 +29,23 @@ con hasta 3 dados de defensa se elige con `max_dados_defensor=3` (o `-m 3`).
 
 ## Instalación
 
-Basta con el archivo `cc_guerra.py`. Necesita **Python 3.8 o posterior** y sólo usa la
-biblioteca estándar: no hace falta instalar numpy ni nada más. Para los gráficos del
-notebook hacen falta además `numpy` y `matplotlib`, que ya suelen estar en un entorno
-de Jupyter.
+Para usar la calculadora web no hace falta instalar nada. Para usar el script en tu
+ordenador basta con el archivo `cc_guerra.py`. Necesita **Python 3.8 o posterior** y
+sólo usa la biblioteca estándar: no hace falta instalar numpy ni nada más. Para los
+gráficos de los ejemplos con Jupyter hacen falta además `numpy` y `matplotlib`.
+
+Descarga el repositorio completo:
+
+```bash
+git clone https://github.com/TU_USUARIO/conquerclub-guerras.git
+cd conquerclub-guerras
+```
+
+o sólo el script, desde el enlace «Descargar cc_guerra.py» de la página web o con:
+
+```bash
+curl -O https://TU_USUARIO.github.io/conquerclub-guerras/cc_guerra.py
+```
 
 Comprueba la versión de Python:
 
@@ -35,7 +53,21 @@ Comprueba la versión de Python:
 python3 --version
 ```
 
+En los ejemplos siguientes, «la carpeta del script» es la carpeta donde está
+`cc_guerra.py` (por ejemplo, `conquerclub-guerras`).
+
 ## 0. Desde el navegador (página web)
+
+Abre https://TU_USUARIO.github.io/conquerclub-guerras/, introduce las tropas de cada
+bando y pulsa «Calcular guerra» o «Tabla de probabilidades». La primera vez tarda unos
+segundos en cargar Python; después cada cálculo es casi instantáneo. Nada se envía a
+ningún servidor: todo se calcula en tu navegador.
+
+Se puede compartir un cálculo concreto con un enlace: añade `?a=20&d=20&m=2` a la
+dirección (atacante, defensor y máximo de dados del defensor), o `&tabla=1` para la
+tabla.
+
+### Cómo funciona
 
 `index.html` es una calculadora web que ejecuta **este mismo `cc_guerra.py`** en el
 navegador con [Pyodide](https://pyodide.org) (Python compilado a WebAssembly). No hay
@@ -45,22 +77,19 @@ Archivos: `index.html`, `css/estilo.css`, `js/app.js` (interfaz y gráficos) y
 `js/worker.js` (carga Python y llama a `guerra()` y `tabla()`).
 
 Para probarla en tu ordenador hace falta un servidor local (abrir el archivo con doble
-clic no funciona, porque el navegador no deja leer `cc_guerra.py` desde `file://`):
+clic no funciona, porque el navegador no deja leer `cc_guerra.py` desde `file://`).
+Desde la carpeta del repositorio:
 
 ```bash
-cd ~/SSKAI/AI-lab/ConquerClub
 python3 -m http.server 8000
 # y abre http://localhost:8000
 ```
 
-Se puede enlazar un cálculo concreto: `?a=20&d=20&m=2`, o la tabla con `&tabla=1`.
-
 ## 1. Desde la línea de comandos (ejecutable)
 
-Una sola vez, dale permiso de ejecución:
+Una sola vez, desde la carpeta del script, dale permiso de ejecución:
 
 ```bash
-cd ~/SSKAI/AI-lab/ConquerClub
 chmod +x cc_guerra.py
 ```
 
@@ -104,7 +133,7 @@ Crea un enlace en una carpeta del `PATH`, por ejemplo `~/bin`:
 
 ```bash
 mkdir -p ~/bin
-ln -s ~/SSKAI/AI-lab/ConquerClub/cc_guerra.py ~/bin/cc_guerra
+ln -s "$PWD/cc_guerra.py" ~/bin/cc_guerra      # ejecútalo desde la carpeta del script
 ```
 
 Si `~/bin` no está en el `PATH`, añádelo al archivo de arranque de tu shell
@@ -164,7 +193,7 @@ importarlo:
 
 ```python
 import sys
-sys.path.append("/Users/cuello/SSKAI/AI-lab/ConquerClub")
+sys.path.append("/ruta/a/la/carpeta/del/script")
 from cc_guerra import guerra
 ```
 
@@ -298,9 +327,10 @@ La clave es (tropas que pierde el atacante, tropas que pierde el defensor).
 | `guerra(..., dist_batallas=True)` | 0.01 s | 2–4 s |
 | `tabla()`, todos los pares | 0.02 s | unos 2 s |
 
-Tiempos medidos en un Mac con Python 3.11 y 3.15.
+Tiempos medidos en un Mac con Python 3.11 y 3.15. En la página web, Python corre en
+WebAssembly y es algo más lento (unas 2–3 veces).
 
-Los resultados coinciden con la versión anterior (`guerras.py`, cuyo cálculo exacto
-se validó frente a una simulación Monte Carlo) hasta ~1e−11, y `tabla()` coincide con
+Los resultados se validaron frente a una simulación Monte Carlo y frente a una versión
+anterior del cálculo exacto (coinciden hasta ~1e−11), y `tabla()` coincide con
 `guerra()` hasta ~1e−13. Las σ se calculan de forma numéricamente estable, sin restar
 E[X²] − E[X]².
