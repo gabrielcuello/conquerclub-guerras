@@ -1,0 +1,199 @@
+/* estilo.css - Calculadora de guerras de Conquer Club */
+
+:root {
+  color-scheme: light;
+  --fondo:        #f4f5f7;
+  --superficie:   #ffffff;
+  --borde:        #e1e4e8;
+  --texto:        #191919;
+  --texto-2:      #5f6368;
+  --rejilla:      #ececec;
+  --atacante:     #257de0;   /* azul */
+  --defensor:     #f47230;   /* naranja */
+  --acento:       #1b64be;
+  --mitad:        #efefef;   /* punto medio del mapa */
+  --sombra:       0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+  --radio:        14px;
+  --fuente:       system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono:         ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fondo:      #111214;
+    --superficie: #1b1c1f;
+    --borde:      #2e3035;
+    --texto:      #efefef;
+    --texto-2:    #a0a4ab;
+    --rejilla:    #2a2b2f;
+    --atacante:   #338ced;
+    --defensor:   #e76624;
+    --acento:     #519ced;
+    --mitad:      #383838;
+    --sombra:     none;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  background: var(--fondo);
+  color: var(--texto);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.contenedor { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+a { color: var(--acento); }
+code { font-family: var(--mono); font-size: .9em; }
+
+/* ---- Cabecera ---- */
+.cabecera {
+  background: linear-gradient(135deg, #0e3d7e 0%, #1b64be 55%, #257de0 100%);
+  color: #fff;
+  padding: 36px 0 64px;
+}
+.cabecera h1 { margin: 0 0 6px; font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -.02em; }
+.subtitulo { margin: 0; opacity: .9; max-width: 60ch; }
+
+/* ---- Tarjetas ---- */
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 22px 24px;
+  margin: 0 0 20px;
+}
+.tarjeta h2 { margin: 0 0 16px; font-size: 1.15rem; }
+
+/* ---- Formulario ---- */
+.formulario { margin-top: -40px; position: relative; }
+.campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.campo { display: flex; flex-direction: column; gap: 6px; flex: 1 1 160px; }
+.campo span { font-size: .85rem; color: var(--texto-2); font-weight: 600; }
+.vs { align-self: center; padding-top: 22px; color: var(--texto-2); font-weight: 700; }
+
+input[type=number], select {
+  font: inherit;
+  font-size: 1.15rem;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--fondo);
+  color: var(--texto);
+  width: 100%;
+  transition: border-color .15s, box-shadow .15s;
+}
+input[type=number]:focus, select:focus {
+  outline: none;
+  border-color: var(--atacante);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--atacante) 25%, transparent);
+}
+
+.casilla { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: .92rem; color: var(--texto-2); }
+.casilla input { width: 17px; height: 17px; accent-color: var(--atacante); }
+
+.botones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+button {
+  font: inherit; font-weight: 600;
+  padding: 11px 20px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform .05s, background .15s, opacity .15s;
+}
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .45; cursor: wait; }
+.primario { background: var(--acento); color: #fff; }
+.primario:hover:not(:disabled) { background: #0f4a96; }
+.secundario { background: transparent; color: var(--acento); border-color: var(--borde); }
+.secundario:hover:not(:disabled) { background: var(--fondo); }
+
+.estado { margin: 14px 0 0; font-size: .88rem; color: var(--texto-2); min-height: 1.4em; display: flex; align-items: center; gap: 8px; }
+.estado.error { color: #dc3c3d; }
+.girador {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--borde); border-top-color: var(--atacante);
+  animation: girar .8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* ---- Resultados ---- */
+.resultados { animation: aparecer .25s ease-out; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(6px); } }
+
+.probabilidades { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.heroe { display: flex; flex-direction: column; padding-left: 14px; border-left: 4px solid; }
+.heroe.atacante { border-color: var(--atacante); }
+.heroe.defensor { border-color: var(--defensor); text-align: right; padding: 0 14px 0 0; border-left: 0; border-right: 4px solid var(--defensor); }
+.heroe .etiqueta { font-size: .85rem; color: var(--texto-2); font-weight: 600; }
+.heroe .numero { font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+.barra-prob { display: flex; gap: 2px; height: 12px; margin: 14px 0 22px; }
+.tramo { height: 100%; transition: width .4s ease; }
+.tramo.at { background: var(--atacante); border-radius: 6px 0 0 6px; }
+.tramo.def { background: var(--defensor); border-radius: 0 6px 6px 0; }
+
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.cifra { background: var(--fondo); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; }
+.cifra .etiqueta { font-size: .8rem; color: var(--texto-2); }
+.cifra .valor { font-size: 1.2rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.cifra .valor small { font-size: .8rem; color: var(--texto-2); font-weight: 500; }
+
+.nota { font-size: .85rem; color: var(--texto-2); margin: 16px 0 0; }
+
+/* ---- Gráficos ---- */
+.graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.grafico { margin: 0 0 20px; padding: 18px 18px 10px; }
+.grafico figcaption { font-weight: 650; font-size: .95rem; margin-bottom: 2px; }
+.grafico .sub { font-size: .8rem; color: var(--texto-2); margin-bottom: 8px; }
+.grafico svg { width: 100%; height: auto; display: block; overflow: visible; }
+.grafico svg text { fill: var(--texto-2); font-size: 10px; font-family: var(--fuente); }
+.grafico .eje { stroke: var(--borde); }
+.grafico .rejilla { stroke: var(--rejilla); }
+.grafico .media { stroke: var(--texto); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.grafico .banda { fill: var(--texto); opacity: .06; }
+.grafico .barra { transition: opacity .1s; }
+.grafico .zona:hover + .barra, .grafico .barra.activa { opacity: .7; }
+.grafico .vacio { font-size: .9rem; color: var(--texto-2); padding: 30px 0; text-align: center; }
+
+/* ---- Tablas ---- */
+.tabla-datos summary { cursor: pointer; font-weight: 600; }
+.desplazable { overflow: auto; max-height: 70vh; margin-top: 12px; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .85rem; }
+th, td { padding: 4px 10px; text-align: right; border-bottom: 1px solid var(--borde); }
+thead th { position: sticky; top: 0; background: var(--superficie); }
+
+.mapa { font-size: .72rem; }
+.mapa th { color: var(--texto-2); font-weight: 600; padding: 3px 6px; border: 0; }
+.mapa thead th { z-index: 1; }
+.mapa tbody th { position: sticky; left: 0; background: var(--superficie); }
+.mapa td { padding: 4px 6px; border: 1px solid var(--superficie); text-align: center; min-width: 40px; cursor: default; }
+.mapa td:hover { outline: 2px solid var(--texto); outline-offset: -2px; }
+.leyenda-mapa { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--texto-2); margin: 12px 0 0; max-width: 320px; }
+.degradado { flex: 1; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--defensor), var(--mitad), var(--atacante)); }
+
+/* ---- Reglas y pie ---- */
+.reglas ul { margin: 0; padding-left: 20px; color: var(--texto-2); }
+.reglas li { margin: 4px 0; }
+.pie { padding: 10px 20px 40px; font-size: .85rem; color: var(--texto-2); text-align: center; }
+
+/* ---- Tooltip ---- */
+.tooltip {
+  position: fixed; z-index: 10; pointer-events: none;
+  background: var(--texto); color: var(--superficie);
+  padding: 6px 10px; border-radius: 8px; font-size: .8rem;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0,0,0,.2);
+}
+
+@media (max-width: 560px) {
+  .vs { display: none; }
+  .tarjeta { padding: 18px 16px; }
+}

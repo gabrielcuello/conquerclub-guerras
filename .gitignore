@@ -1,0 +1,13 @@
+# Archivos que no hacen falta para la página web
+README.md
+guerras.ipynb
+guerras.md
+guerras.py
+guerras.txt
+informe/
+
+# Archivos generados
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+.DS_Store
