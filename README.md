@@ -1,6 +1,6 @@
 # cc_guerra.py — cálculo exacto de guerras de Conquer Club
 
-**Calculadora en el navegador:** https://TU_USUARIO.github.io/conquerclub-guerras/
+**Calculadora en el navegador:** https://gabrielcuello.github.io/conquerclub-guerras/
 (no hace falta instalar nada).
 
 `cc_guerra.py` calcula **de forma exacta** el resultado de una guerra de Risk con las
@@ -37,14 +37,14 @@ gráficos de los ejemplos con Jupyter hacen falta además `numpy` y `matplotlib`
 Descarga el repositorio completo:
 
 ```bash
-git clone https://github.com/TU_USUARIO/conquerclub-guerras.git
+git clone https://github.com/gabrielcuello/conquerclub-guerras.git
 cd conquerclub-guerras
 ```
 
 o sólo el script, desde el enlace «Descargar cc_guerra.py» de la página web o con:
 
 ```bash
-curl -O https://TU_USUARIO.github.io/conquerclub-guerras/cc_guerra.py
+curl -O https://gabrielcuello.github.io/conquerclub-guerras/cc_guerra.py
 ```
 
 Comprueba la versión de Python:
@@ -58,7 +58,7 @@ En los ejemplos siguientes, «la carpeta del script» es la carpeta donde está
 
 ## 0. Desde el navegador (página web)
 
-Abre https://TU_USUARIO.github.io/conquerclub-guerras/, introduce las tropas de cada
+Abre https://gabrielcuello.github.io/conquerclub-guerras/, introduce las tropas de cada
 bando y pulsa «Calcular guerra» o «Tabla de probabilidades». La primera vez tarda unos
 segundos en cargar Python; después cada cálculo es casi instantáneo. Nada se envía a
 ningún servidor: todo se calcula en tu navegador.
