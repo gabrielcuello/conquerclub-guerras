@@ -27,6 +27,37 @@ Reglas: en cada batalla el atacante tira min(3, a − 1) dados y el defensor min
 Se comparan los dados de mayor a menor y los empates los gana el defensor. La variante
 con hasta 3 dados de defensa se elige con `max_dados_defensor=3` (o `-m 3`).
 
+## Varias regiones seguidas: `cc_avance.py`
+
+`cc_avance.py` calcula, también de forma exacta, un ataque a **varias regiones una tras
+otra**. Tras cada conquista el atacante deja 1 tropa en la región de la que sale y avanza
+con todas las demás. Gana si conquista todas las regiones de la lista; pierde si se queda
+con 1 sola tropa en la región desde la que ataca antes de terminar. Necesita
+`cc_guerra.py` en la misma carpeta.
+
+```bash
+./cc_avance.py 20 5 3 2         # 20 tropas contra regiones con 5, 3 y 2, en ese orden
+./cc_avance.py 20 5,3,2 -d      # lo mismo, con las distribuciones
+```
+
+```python
+from cc_avance import avance
+
+r = avance(20, [5, 3, 2])       # avance(atacante, defensores, max_dados_defensor=2, dist_batallas=False)
+r.p_atacante                    # 0.9494: probabilidad de conquistarlas todas
+r.perdidas_atacante             # (media, σ), en total
+r.regiones[1].p_conquista       # probabilidad de llegar a conquistar la segunda
+r.regiones[1].tropas_avance     # (media, σ) de las tropas que entran en ella, si se conquista
+```
+
+El resultado tiene los mismos campos que el de `guerra()` (véase la referencia rápida),
+más `defensores` y `regiones`. Las tropas que el atacante deja por el camino no cuentan
+como perdidas: están incluidas en `restantes_atacante`. El notebook
+`guerras_avanzando.ipynb` contiene ejemplos con gráficos.
+
+En la página web, este cálculo está en la pestaña «Varias regiones, avanzando».
+Para compartirlo con un enlace: `?a=20&r=5,3,2&m=2`.
+
 ## Instalación
 
 Para usar la calculadora web no hace falta instalar nada. Para usar el script en tu
@@ -74,7 +105,7 @@ navegador con [Pyodide](https://pyodide.org) (Python compilado a WebAssembly). N
 servidor ni traducción a JavaScript: si cambias el script, la página usa la versión nueva.
 
 Archivos: `index.html`, `css/estilo.css`, `js/app.js` (interfaz y gráficos) y
-`js/worker.js` (carga Python y llama a `guerra()` y `tabla()`).
+`js/worker.js` (carga Python y llama a `guerra()`, `tabla()` y `avance()`).
 
 Para probarla en tu ordenador hace falta un servidor local (abrir el archivo con doble
 clic no funciona, porque el navegador no deja leer `cc_guerra.py` desde `file://`).

@@ -214,6 +214,8 @@ def guerra(atacante: int, defensor: int, max_dados_defensor: int = 2,
             for la, ld, q in trans[(na, min(m, d))]:
                 a2, d2 = a - la, d - ld
                 w = q * p                                # peso que llega
+                if w == 0.0:                             # subdesbordamiento
+                    continue
                 W0 = P[a2][d2]                           # peso ya acumulado
                 W = W0 + w
                 delta = nu1 - NU[a2][d2]

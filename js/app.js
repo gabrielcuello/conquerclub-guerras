@@ -1,5 +1,5 @@
-// app.js - Interfaz de la calculadora. Los cálculos los hace cc_guerra.py
-// dentro de js/worker.js; aquí sólo se leen los datos y se dibujan.
+// app.js - Interfaz de la calculadora. Los cálculos los hacen cc_guerra.py y
+// cc_avance.py dentro de js/worker.js; aquí sólo se leen los datos y se dibujan.
 
 const $ = (id) => document.getElementById(id);
 const LIMITE_GUERRA = 2000;      // tropas por bando
@@ -20,14 +20,17 @@ function pedir(orden, args) {
 
 worker.onmessage = ({ data }) => {
   if (data.tipo === "listo") {
+    pythonListo = true;
     $("version").textContent = `cc_guerra.py v${data.version} · Python en el navegador con Pyodide`;
     estado("Listo. Introduce las tropas y pulsa «Calcular guerra».");
+    estado("Listo. Introduce las tropas y pulsa «Calcular avance».", false, false, "av-estado");
     ocupado(false);
-    calcularGuerra();                       // muestra un primer ejemplo
+    calcularPestana();                      // muestra un primer ejemplo
     return;
   }
   if (data.tipo === "error_carga") {
-    estado("No se pudo cargar Python: " + data.mensaje, true);
+    for (const id of ["estado", "av-estado"])
+      estado("No se pudo cargar Python: " + data.mensaje, true, false, id);
     return;
   }
   const p = pendientes.get(data.id);
@@ -36,8 +39,8 @@ worker.onmessage = ({ data }) => {
   data.tipo === "error" ? p.rechazar(new Error(data.mensaje)) : p.resolver(data);
 };
 
-function estado(texto, error = false, girando = false) {
-  const e = $("estado");
+function estado(texto, error = false, girando = false, id = "estado") {
+  const e = $(id);
   e.classList.toggle("error", error);
   e.innerHTML = (girando ? '<span class="girador" aria-hidden="true"></span> ' : "") + texto;
 }
@@ -45,6 +48,33 @@ function estado(texto, error = false, girando = false) {
 function ocupado(si) {
   $("btn-guerra").disabled = si;
   $("btn-tabla").disabled = si;
+  $("btn-avance").disabled = si;
+}
+
+// --------------------------------------------------------------- pestañas
+let pythonListo = false;
+let pestana = "guerra";                     // "guerra" o "avance"
+const urls = {};                            // enlace del último cálculo de cada una
+
+function guardarURL(cual, url) {
+  urls[cual] = url;
+  if (cual === pestana) history.replaceState(null, "", url);
+}
+
+function calcularPestana() {
+  pestana === "avance" ? calcularAvance() : calcularGuerra();
+}
+
+function abrirPestana(cual) {
+  pestana = cual;
+  for (const p of ["guerra", "avance"]) {
+    $("panel-" + p).hidden = p !== cual;
+    $("tab-" + p).setAttribute("aria-selected", p === cual);
+    $("tab-" + p).tabIndex = p === cual ? 0 : -1;
+  }
+  ocultarTooltip();
+  if (urls[cual]) history.replaceState(null, "", urls[cual]);
+  else if (pythonListo) calcularPestana();  // primera visita: muestra un ejemplo
 }
 
 function leerEntradas() {
@@ -57,7 +87,7 @@ function leerEntradas() {
 
 function actualizarURL(extra = "") {
   const { a, d, m } = leerEntradas();
-  history.replaceState(null, "", `?a=${a}&d=${d}&m=${m}${extra}`);
+  guardarURL("guerra", `?a=${a}&d=${d}&m=${m}${extra}`);
 }
 
 // ------------------------------------------------------------------ guerra
@@ -102,6 +132,13 @@ function mostrarGuerra(r) {
   $("res-guerra").hidden = false;
   $("titulo-guerra").textContent =
     `Atacante ${r.atacante} contra defensor ${r.defensor} · defensor con hasta ${r.m} dado${r.m > 1 ? "s" : ""}`;
+  mostrarResumen(r, "");
+}
+
+// Cifras, gráficos y tabla comunes a las dos pestañas; `pre` es el prefijo de
+// los id de la página ("" o "av-").
+function mostrarResumen(r, pre) {
+  const $ = (id) => document.getElementById(pre + id);
   $("p-at").textContent = pct(r.p_atacante);
   $("p-def").textContent = pct(r.p_defensor);
   $("barra-at").style.width = (r.p_atacante * 100) + "%";
@@ -124,7 +161,7 @@ function mostrarGuerra(r) {
       <div class="vacio">Media ${num(r.batallas[0])} ± ${num(r.batallas[1])} batallas.<br>
       Marca la casilla para ver la distribución completa.</div>`;
   }
-  tablaDistribuciones(r);
+  tablaDistribuciones(r, $("tabla-dist"));
 }
 
 // Diagrama de barras en SVG con línea de la media, banda ±σ y tooltip.
@@ -189,14 +226,14 @@ function pasoTicks(n) {
   return [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500].find((p) => n / p <= 8) || 1000;
 }
 
-function tablaDistribuciones(r) {
+function tablaDistribuciones(r, destino) {
   const n = Math.max(r.dist_atacante.length, r.dist_defensor.length,
                      r.dist_batallas ? r.dist_batallas.length : 0);
   let h = `<table><thead><tr><th>k</th><th>P(atacante pierde k)</th><th>P(defensor pierde k)</th>${r.dist_batallas ? "<th>P(dura k batallas)</th>" : ""}</tr></thead><tbody>`;
   const f = (arr, k) => (k < arr.length && arr[k] > 0) ? arr[k].toPrecision(6) : "";
   for (let k = 0; k < n; k++)
     h += `<tr><th>${k}</th><td>${f(r.dist_atacante, k)}</td><td>${f(r.dist_defensor, k)}</td>${r.dist_batallas ? `<td>${f(r.dist_batallas, k)}</td>` : ""}</tr>`;
-  $("tabla-dist").innerHTML = h + "</tbody></table>";
+  destino.innerHTML = h + "</tbody></table>";
 }
 
 // ------------------------------------------------------------------- tabla
@@ -266,6 +303,75 @@ $("mapa").addEventListener("click", (ev) => {      // clic en una celda: calcula
   calcularGuerra();
 });
 
+// ------------------------------------------------------------------ avance
+function leerRegiones() {
+  const partes = $("av-regiones").value.split(/[\s,;+]+/).filter(Boolean);
+  if (!partes.length) throw new Error("Escribe las tropas de al menos una región.");
+  return partes.map((t) => {
+    if (!/^\d+$/.test(t) || Number(t) < 1)
+      throw new Error("Escribe las regiones como números enteros mayores que 0 separados por comas, por ejemplo: 5, 3, 2.");
+    return Number(t);
+  });
+}
+
+function leerAvance() {
+  const a = Number($("av-atacante").value), m = Number($("av-dados").value);
+  if (!Number.isInteger(a) || a < 2) throw new Error("El atacante necesita al menos 2 tropas.");
+  const regiones = leerRegiones();
+  const total = regiones.reduce((s, d) => s + d, 0);
+  if (a > LIMITE_GUERRA || total > LIMITE_GUERRA)
+    throw new Error(`Máximo ${LIMITE_GUERRA} tropas por bando.`);
+  return { a, regiones, total, m };
+}
+
+function resumirRegiones() {
+  let texto = "";
+  try {
+    const r = leerRegiones();
+    texto = `${r.length} ${r.length === 1 ? "región" : "regiones"}, ${r.reduce((s, d) => s + d, 0)} tropas defensoras en total.`;
+  } catch (err) { texto = "Separa las regiones con comas o espacios."; }
+  $("av-resumen").textContent = texto;
+}
+
+async function calcularAvance() {
+  const decir = (texto, error = false, girando = false) => estado(texto, error, girando, "av-estado");
+  let e;
+  try { e = leerAvance(); } catch (err) { return decir(err.message, true); }
+
+  let conBatallas = $("av-con-batallas").checked;
+  let aviso = "";
+  if (conBatallas && e.a + e.total > LIMITE_BATALLAS) {
+    conBatallas = false;
+    aviso = ` (distribución de batallas omitida: sólo hasta ${LIMITE_BATALLAS} tropas en total)`;
+  }
+  const n = e.regiones.length;
+  if (e.a < n + 1)                          // deja 1 tropa en cada región
+    aviso += `. Para conquistar ${n} regiones hacen falta al menos ${n + 1} tropas`;
+  ocupado(true);
+  decir("Calculando…", false, true);
+  try {
+    const r = await pedir("avance", [e.a, e.regiones, e.m, conBatallas]);
+    mostrarAvance(r.datos);
+    guardarURL("avance", `?a=${e.a}&r=${e.regiones.join(",")}&m=${e.m}`);
+    decir(`Calculado en ${formatoMs(r.ms)}${aviso}.`);
+  } catch (err) {
+    decir(err.message, true);
+  } finally { ocupado(false); }
+}
+
+function mostrarAvance(r) {
+  const n = r.defensores.length;
+  const total = r.defensores.reduce((s, d) => s + d, 0);
+  $("res-avance").hidden = false;
+  $("av-titulo").textContent =
+    `Atacante ${r.atacante} contra ${n} ${n === 1 ? "región" : "regiones"} (${total} tropas) · defensor con hasta ${r.m} dado${r.m > 1 ? "s" : ""}`;
+  $("av-regiones-res").innerHTML = r.regiones.map((x, i) => `<tr>
+    <th>${i + 1}</th><td>${x.defensor}</td>
+    <td><div class="medidor"><div class="pista"><div class="relleno" style="width:${x.p * 100}%"></div></div><span class="cifra-p">${pct(x.p)}</span></div></td>
+    <td>${x.avance ? ms(x.avance) : "–"}</td></tr>`).join("");
+  mostrarResumen(r, "av-");
+}
+
 // ----------------------------------------------------------------- tooltip
 function mostrarTooltip(ev, html) {
   const t = $("tooltip");
@@ -281,10 +387,31 @@ function ocultarTooltip() { $("tooltip").hidden = true; }
 // ------------------------------------------------------------------ inicio
 $("formulario").addEventListener("submit", (ev) => { ev.preventDefault(); calcularGuerra(); });
 $("btn-tabla").addEventListener("click", calcularTabla);
+$("form-avance").addEventListener("submit", (ev) => { ev.preventDefault(); calcularAvance(); });
+$("av-regiones").addEventListener("input", resumirRegiones);
+for (const p of ["guerra", "avance"]) {
+  $("tab-" + p).addEventListener("click", () => abrirPestana(p));
+  $("tab-" + p).addEventListener("keydown", (ev) => {      // flechas entre pestañas
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    const otra = p === "guerra" ? "avance" : "guerra";
+    abrirPestana(otra);
+    $("tab-" + otra).focus();
+  });
+}
 
-// Permite compartir un cálculo con un enlace: ?a=20&d=20&m=2
+// Permite compartir un cálculo con un enlace: ?a=20&d=20&m=2 (una región) o
+// ?a=20&r=5,3,2&m=2 (varias regiones)
 (() => {
   const q = new URLSearchParams(location.search);
+  if (q.has("r")) {
+    $("av-regiones").value = q.get("r").split(",").join(", ");
+    if (q.has("a")) $("av-atacante").value = q.get("a");
+    if (["1", "2", "3"].includes(q.get("m"))) $("av-dados").value = q.get("m");
+    resumirRegiones();
+    abrirPestana("avance");
+    return;
+  }
+  resumirRegiones();
   if (q.has("a")) $("atacante").value = q.get("a");
   if (q.has("d")) $("defensor").value = q.get("d");
   if (["1", "2", "3"].includes(q.get("m"))) $("dados").value = q.get("m");
