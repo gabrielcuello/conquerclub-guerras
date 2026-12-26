@@ -1,131 +1,137 @@
-# cc_guerra.py — cálculo exacto de guerras de Conquer Club
+# cc_guerra.py — exact calculation of Conquer Club wars
 
-**Calculadora en el navegador:** https://gabrielcuello.github.io/conquerclub-guerras/
-(no hace falta instalar nada). La página inicial está en inglés; la versión en español está en
+**English** · [Español](README.es.md)
+
+**Browser calculator:** https://gabrielcuello.github.io/conquerclub-guerras/
+(nothing to install). The home page is in English; the Spanish version is at
 https://gabrielcuello.github.io/conquerclub-guerras/es.html
 
-`cc_guerra.py` calcula **de forma exacta** el resultado de una guerra de Risk con las
-reglas de Conquer Club: un atacante con *A* tropas ataca a un defensor con *D* tropas,
-batalla tras batalla, hasta que el defensor se queda sin tropas o el atacante se queda
-con una sola. No hay simulación: la guerra se resuelve como una cadena de Markov
-absorbente. Como en cada batalla disminuye el total de tropas a + d, ningún estado
-(a, d) se repite y la cadena se resuelve exactamente recorriendo los estados en orden,
-con un coste proporcional a A × D.
+`cc_guerra.py` calculates the **exact** outcome of a Risk war under Conquer Club rules:
+an attacker with *A* troops assaults a defender with *D* troops, battle after battle,
+until the defender has no troops left or the attacker is down to one. There is no
+simulation: the war is solved as an absorbing Markov chain. Since every battle reduces
+the total number of troops a + d, no state (a, d) is ever repeated, and the chain is
+solved exactly by visiting the states in order, at a cost proportional to A × D.
 
-Para cada guerra da:
+For each war it gives:
 
-| Magnitud | Forma |
+| Quantity | Form |
 | --- | --- |
-| Probabilidad de que gane el atacante / el defensor | número |
-| Tropas perdidas por el atacante / por el defensor | (media, σ) y distribución completa |
-| Tropas restantes de cada bando | (media, σ) |
-| Duración de la guerra, en batallas (tiradas de dados) | (media, σ) y distribución completa |
+| Probability that the attacker / the defender wins | number |
+| Troops lost by the attacker / by the defender | (mean, σ) and full distribution |
+| Troops remaining on each side | (mean, σ) |
+| Length of the war, in battles (dice rolls) | (mean, σ) and full distribution |
 
-**σ no es un error.** El cálculo es exacto, sin incertidumbre. σ es la desviación típica
-de la distribución: cuánto varía el resultado de una guerra a otra.
+**σ is not an error.** The calculation is exact, with no uncertainty. σ is the standard
+deviation of the distribution: how much the result varies from one war to another.
 
-Reglas: en cada batalla el atacante tira min(3, a − 1) dados y el defensor min(2, d).
-Se comparan los dados de mayor a menor y los empates los gana el defensor. La variante
-con hasta 3 dados de defensa se elige con `max_dados_defensor=3` (o `-m 3`).
+Rules: in each battle the attacker rolls min(3, a − 1) dice and the defender min(2, d).
+Dice are compared from highest to lowest, and the defender wins ties. The variant with up
+to 3 defending dice is selected with `max_dados_defensor=3` (or `-m 3`).
 
-## Varias regiones seguidas: `cc_avance.py`
+The scripts themselves are in Spanish: their output, their help and the names of their
+functions and attributes. The most common words are *guerra* (war), *avance* (advance),
+*tabla* (table), *atacante* (attacker), *defensor* (defender), *pérdidas* (losses),
+*restantes* (remaining), *batallas* (battles) and *dados* (dice).
 
-`cc_avance.py` calcula, también de forma exacta, un ataque a **varias regiones una tras
-otra**. Tras cada conquista el atacante deja 1 tropa en la región de la que sale y avanza
-con todas las demás. Gana si conquista todas las regiones de la lista; pierde si se queda
-con 1 sola tropa en la región desde la que ataca antes de terminar. Necesita
-`cc_guerra.py` en la misma carpeta.
+## Several regions in a row: `cc_avance.py`
+
+`cc_avance.py` calculates, also exactly, an assault on **several regions one after
+another**. After each conquest the attacker leaves 1 troop in the region it came from and
+advances with all the others. The attacker wins by conquering every region in the list,
+and loses if left with a single troop in the region it is attacking from before finishing.
+It needs `cc_guerra.py` in the same folder.
 
 ```bash
-./cc_avance.py 20 5 3 2         # 20 tropas contra regiones con 5, 3 y 2, en ese orden
-./cc_avance.py 20 5,3,2 -d      # lo mismo, con las distribuciones
+./cc_avance.py 20 5 3 2         # 20 troops against regions with 5, 3 and 2, in that order
+./cc_avance.py 20 5,3,2 -d      # the same, with the distributions
 ```
 
 ```python
 from cc_avance import avance
 
 r = avance(20, [5, 3, 2])       # avance(atacante, defensores, max_dados_defensor=2, dist_batallas=False)
-r.p_atacante                    # 0.9494: probabilidad de conquistarlas todas
-r.perdidas_atacante             # (media, σ), en total
-r.regiones[1].p_conquista       # probabilidad de llegar a conquistar la segunda
-r.regiones[1].tropas_avance     # (media, σ) de las tropas que entran en ella, si se conquista
+r.p_atacante                    # 0.9494: probability of conquering them all
+r.perdidas_atacante             # (mean, σ), in total
+r.regiones[1].p_conquista       # probability of getting to conquer the second one
+r.regiones[1].tropas_avance     # (mean, σ) of the troops moving into it, if conquered
 ```
 
-El resultado tiene los mismos campos que el de `guerra()` (véase la referencia rápida),
-más `defensores` y `regiones`. Las tropas que el atacante deja por el camino no cuentan
-como perdidas: están incluidas en `restantes_atacante`. El notebook
-`guerras_avanzando.ipynb` contiene ejemplos con gráficos.
+The result has the same fields as that of `guerra()` (see the quick reference), plus
+`defensores` and `regiones`. Troops the attacker leaves behind along the way do not count
+as lost: they are included in `restantes_atacante`. The notebook
+`guerras_avanzando.ipynb` (in Spanish) contains examples with plots.
 
-En la página web, este cálculo está en la pestaña «Varias regiones, avanzando».
-Para compartirlo con un enlace: `?a=20&r=5,3,2&m=2`.
+On the web page, this calculation is in the “Several regions, advancing” tab.
+To share it with a link: `?a=20&r=5,3,2&m=2`.
 
-## Instalación
+## Installation
 
-Para usar la calculadora web no hace falta instalar nada. Para usar el script en tu
-ordenador basta con el archivo `cc_guerra.py`. Necesita **Python 3.8 o posterior** y
-sólo usa la biblioteca estándar: no hace falta instalar numpy ni nada más. Para los
-gráficos de los ejemplos con Jupyter hacen falta además `numpy` y `matplotlib`.
+The web calculator needs no installation. To use the script on your computer, the file
+`cc_guerra.py` is all you need. It requires **Python 3.8 or later** and uses only the
+standard library: there is no need to install numpy or anything else. The plots in the
+Jupyter examples also need `numpy` and `matplotlib`.
 
-Descarga el repositorio completo:
+Download the whole repository:
 
 ```bash
 git clone https://github.com/gabrielcuello/conquerclub-guerras.git
 cd conquerclub-guerras
 ```
 
-o sólo el script, desde el enlace «Descargar cc_guerra.py» de la página web o con:
+or just the script, from the “Download cc_guerra.py” link on the web page or with:
 
 ```bash
 curl -O https://gabrielcuello.github.io/conquerclub-guerras/cc_guerra.py
 ```
 
-Comprueba la versión de Python:
+Check your Python version:
 
 ```bash
 python3 --version
 ```
 
-En los ejemplos siguientes, «la carpeta del script» es la carpeta donde está
-`cc_guerra.py` (por ejemplo, `conquerclub-guerras`).
+In the examples below, “the script folder” is the folder containing `cc_guerra.py`
+(for example, `conquerclub-guerras`).
 
-## 0. Desde el navegador (página web)
+## 0. From the browser (web page)
 
-Abre https://gabrielcuello.github.io/conquerclub-guerras/es.html, introduce las tropas de cada
-bando y pulsa «Calcular guerra» o «Tabla de probabilidades». La primera vez tarda unos
-segundos en cargar Python; después cada cálculo es casi instantáneo. Nada se envía a
-ningún servidor: todo se calcula en tu navegador.
+Open https://gabrielcuello.github.io/conquerclub-guerras/, enter the troops on each side
+and press “Calculate war” or “Probability table”. The first time, Python takes a few
+seconds to load; after that each calculation is almost instantaneous. Nothing is sent to
+any server: everything is calculated in your browser.
 
-Se puede compartir un cálculo concreto con un enlace: añade `?a=20&d=20&m=2` a la
-dirección (atacante, defensor y máximo de dados del defensor), o `&tabla=1` para la
-tabla.
+You can share a specific calculation with a link: add `?a=20&d=20&m=2` to the address
+(attacker, defender and maximum number of defender dice), plus `&tabla=1` for the table.
 
-### Cómo funciona
+### How it works
 
-`index.html` es una calculadora web que ejecuta **este mismo `cc_guerra.py`** en el
-navegador con [Pyodide](https://pyodide.org) (Python compilado a WebAssembly). No hay
-servidor ni traducción a JavaScript: si cambias el script, la página usa la versión nueva.
+`index.html` is a web calculator that runs **this very `cc_guerra.py`** in the browser
+with [Pyodide](https://pyodide.org) (Python compiled to WebAssembly). There is no server
+and no translation to JavaScript: if you change the script, the page uses the new version.
 
-Archivos: `index.html` (inglés), `es.html` (español), `css/estilo.css`, `js/app.js` (interfaz y gráficos, con los textos en los dos idiomas) y
-`js/worker.js` (carga Python y llama a `guerra()`, `tabla()` y `avance()`).
+Files: `index.html` (English), `es.html` (Spanish), `css/estilo.css`, `js/app.js`
+(interface and charts, with the texts in both languages) and `js/worker.js` (loads Python
+and calls `guerra()`, `tabla()` and `avance()`).
 
-Para probarla en tu ordenador hace falta un servidor local (abrir el archivo con doble
-clic no funciona, porque el navegador no deja leer `cc_guerra.py` desde `file://`).
-Desde la carpeta del repositorio:
+To try it on your computer you need a local server (opening the file with a double click
+does not work, because the browser does not allow reading `cc_guerra.py` from `file://`).
+From the repository folder:
 
 ```bash
 python3 -m http.server 8000
-# y abre http://localhost:8000
+# then open http://localhost:8000
 ```
 
-## 1. Desde la línea de comandos (ejecutable)
+## 1. From the command line (executable)
 
-Una sola vez, desde la carpeta del script, dale permiso de ejecución:
+Once only, from the script folder, make it executable:
 
 ```bash
 chmod +x cc_guerra.py
 ```
 
-Desde esa carpeta ya se puede ejecutar directamente:
+You can then run it directly from that folder:
 
 ```bash
 ./cc_guerra.py 20 20
@@ -143,117 +149,120 @@ Atacante 20 vs defensor 20   (defensor máx. 2 dados)
   (± = desviación típica de la distribución en una guerra; el cálculo es exacto)
 ```
 
-Opciones:
+The lines are, in order: probability that the attacker wins, probability that the defender
+wins, attacker losses, defender losses, attacker troops remaining, defender troops
+remaining and number of battles.
 
-| Opción | Efecto |
+Options:
+
+| Option | Effect |
 | --- | --- |
-| `-d`, `--distribuciones` | añade la distribución de tropas perdidas y de batallas |
-| `-t`, `--tabla` | tabla de P(gana atacante) para todos los pares a ≤ A, d ≤ D |
-| `-m N`, `--max-dados-defensor N` | máximo de dados del defensor: 1, 2 (por defecto) o 3 |
-| `-h`, `--help` | ayuda |
-| `--version` | versión |
+| `-d`, `--distribuciones` | adds the distribution of troops lost and of battles |
+| `-t`, `--tabla` | table of P(attacker wins) for all pairs a ≤ A, d ≤ D |
+| `-m N`, `--max-dados-defensor N` | maximum number of defender dice: 1, 2 (default) or 3 |
+| `-h`, `--help` | help |
+| `--version` | version |
 
 ```bash
-./cc_guerra.py 10 8 -d          # con distribuciones
-./cc_guerra.py 12 10 --tabla    # P(gana atacante) para 2..12 contra 1..10
-./cc_guerra.py 12 9 -m 3        # variante con 3 dados de defensa
+./cc_guerra.py 10 8 -d          # with distributions
+./cc_guerra.py 12 10 --tabla    # P(attacker wins) for 2..12 against 1..10
+./cc_guerra.py 12 9 -m 3        # variant with 3 defending dice
 ```
 
-### Usarlo desde cualquier carpeta (opcional)
+### Using it from any folder (optional)
 
-Crea un enlace en una carpeta del `PATH`, por ejemplo `~/bin`:
+Create a link in a folder on your `PATH`, for example `~/bin`:
 
 ```bash
 mkdir -p ~/bin
-ln -s "$PWD/cc_guerra.py" ~/bin/cc_guerra      # ejecútalo desde la carpeta del script
+ln -s "$PWD/cc_guerra.py" ~/bin/cc_guerra      # run this from the script folder
 ```
 
-Si `~/bin` no está en el `PATH`, añádelo al archivo de arranque de tu shell
-(`~/.zshrc` en zsh, la shell por defecto de macOS; `~/.bash_profile` en bash) y abre una
-terminal nueva:
+If `~/bin` is not on your `PATH`, add it to your shell's startup file (`~/.zshrc` for zsh,
+the default macOS shell; `~/.bash_profile` for bash) and open a new terminal:
 
 ```bash
 echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc
 ```
 
-Desde entonces, en cualquier carpeta:
+From then on, in any folder:
 
 ```bash
 cc_guerra 20 20
 ```
 
-La primera línea del script (`#!/usr/bin/env python3`) hace que se ejecute con el
-primer `python3` del `PATH`. Como no necesita paquetes externos, vale cualquier Python
-3.8 o posterior.
+The first line of the script (`#!/usr/bin/env python3`) makes it run with the first
+`python3` on the `PATH`. Since it needs no external packages, any Python 3.8 or later
+will do.
 
-## 2. Como script de Python
+## 2. As a Python script
 
-### Ejecutarlo con el intérprete
+### Running it with the interpreter
 
-Funciona sin `chmod` y con las mismas opciones que en el apartado 1:
+This works without `chmod` and with the same options as in section 1:
 
 ```bash
 python3 cc_guerra.py 20 20
 python3 cc_guerra.py 10 8 --distribuciones
 ```
 
-### Importarlo desde otro script
+### Importing it from another script
 
-Pon `cc_guerra.py` en la misma carpeta que tu script (o en una carpeta del
-`PYTHONPATH`) e impórtalo:
+Put `cc_guerra.py` in the same folder as your script (or in a folder on the `PYTHONPATH`)
+and import it:
 
 ```python
-# mi_analisis.py
+# my_analysis.py
 from cc_guerra import guerra, tabla
 
 r = guerra(20, 20)
-print(r)                                  # el mismo resumen que en la terminal
+print(r)                                  # the same summary as in the terminal
 
-media, sigma = r.perdidas_atacante
-print(f"P(gana atacante) = {r.p_atacante:.4f}")
-print(f"El atacante pierde {media:.2f} ± {sigma:.2f} tropas")
-print(f"La guerra dura {r.batallas[0]:.2f} ± {r.batallas[1]:.2f} batallas")
+mean, sigma = r.perdidas_atacante
+print(f"P(attacker wins) = {r.p_atacante:.4f}")
+print(f"The attacker loses {mean:.2f} ± {sigma:.2f} troops")
+print(f"The war lasts {r.batallas[0]:.2f} ± {r.batallas[1]:.2f} battles")
 
-# ¿Cuántas tropas necesito para ganar con P >= 0.9 contra 15 defensores?
+# How many troops do I need to win with P >= 0.9 against 15 defenders?
 t = tabla(60, 15)
 a = next(a for a in range(2, 61) if t.p_atacante[a][15] >= 0.9)
-print(f"Hacen falta {a} tropas (P = {t.p_atacante[a][15]:.3f})")
+print(f"You need {a} troops (P = {t.p_atacante[a][15]:.3f})")
 ```
 
-Si `cc_guerra.py` está en otra carpeta, añádela al camino de búsqueda antes de
-importarlo:
+If `cc_guerra.py` is in another folder, add that folder to the search path before
+importing it:
 
 ```python
 import sys
-sys.path.append("/ruta/a/la/carpeta/del/script")
+sys.path.append("/path/to/the/script/folder")
 from cc_guerra import guerra
 ```
 
-## 3. En un notebook de Jupyter
+## 3. In a Jupyter notebook
 
-Con el notebook en la misma carpeta que `cc_guerra.py` (si no, usa el `sys.path.append`
-del apartado anterior):
+With the notebook in the same folder as `cc_guerra.py` (otherwise, use the
+`sys.path.append` from the previous section):
 
 ```python
 from cc_guerra import guerra, tabla
 
-guerra(20, 20)            # como última línea de la celda, muestra el resumen
+guerra(20, 20)            # as the last line of the cell, displays the summary
 ```
 
-Los resultados se manejan igual que en un script:
+Results are used just as in a script:
 
 ```python
 r = guerra(50, 70, dist_batallas=True)
 r.p_atacante, r.perdidas_defensor, r.batallas
 ```
 
-También se puede ejecutar como desde la terminal, con la orden mágica `%run`:
+You can also run it as from the terminal, with the `%run` magic command:
 
 ```python
 %run cc_guerra.py 20 20 -d
 ```
 
-Si modificas `cc_guerra.py` con el notebook abierto, vuelve a cargarlo (o reinicia el
+If you modify `cc_guerra.py` while the notebook is open, reload it (or restart the
 kernel):
 
 ```python
@@ -262,7 +271,7 @@ importlib.reload(cc_guerra)
 from cc_guerra import guerra, tabla
 ```
 
-### Ejemplo: distribución de pérdidas y de batallas
+### Example: distribution of losses and of battles
 
 ```python
 import numpy as np
@@ -272,21 +281,21 @@ from cc_guerra import guerra
 r = guerra(20, 20, dist_batallas=True)
 
 fig, axs = plt.subplots(1, 3, figsize=(15, 4))
-for ax, dist, (m, s), etiqueta in [
-        (axs[0], r.dist_atacante, r.perdidas_atacante, "tropas perdidas por el atacante"),
-        (axs[1], r.dist_defensor, r.perdidas_defensor, "tropas perdidas por el defensor"),
-        (axs[2], r.dist_batallas, r.batallas, "número de batallas")]:
+for ax, dist, (m, s), label in [
+        (axs[0], r.dist_atacante, r.perdidas_atacante, "troops lost by the attacker"),
+        (axs[1], r.dist_defensor, r.perdidas_defensor, "troops lost by the defender"),
+        (axs[2], r.dist_batallas, r.batallas, "number of battles")]:
     ax.bar(np.arange(len(dist)), dist)
-    ax.axvline(m, color="k", lw=1, label=f"media = {m:.2f}, σ = {s:.2f}")
+    ax.axvline(m, color="k", lw=1, label=f"mean = {m:.2f}, σ = {s:.2f}")
     ax.axvspan(m - s, m + s, color="gray", alpha=0.2)
-    ax.set_xlabel(etiqueta); ax.set_ylabel("probabilidad"); ax.legend()
+    ax.set_xlabel(label); ax.set_ylabel("probability"); ax.legend()
 plt.tight_layout(); plt.show()
 ```
 
-### Ejemplo: mapas para todos los pares a la vez
+### Example: maps for all pairs at once
 
-`tabla(A, D)` calcula de una sola vez todos los pares (a, d) con a ≤ A y d ≤ D. Es mucho
-más rápido que llamar a `guerra()` para cada par: 100 × 100 tarda unos 0.02 s.
+`tabla(A, D)` calculates all pairs (a, d) with a ≤ A and d ≤ D in one go. It is much
+faster than calling `guerra()` for each pair: 100 × 100 takes about 0.02 s.
 
 ```python
 import numpy as np
@@ -294,54 +303,54 @@ import matplotlib.pyplot as plt
 from cc_guerra import tabla
 
 t = tabla(100, 100)
-a = np.arange(2, 101)                 # filas válidas: a = 2..100
-d = np.arange(1, 101)                 # columnas válidas: d = 1..100
+a = np.arange(2, 101)                 # valid rows: a = 2..100
+d = np.arange(1, 101)                 # valid columns: d = 1..100
 
 fig, axs = plt.subplots(1, 3, figsize=(18, 5))
-for ax, campo, titulo in [(axs[0], t.p_atacante, "P(gana atacante)"),
-                          (axs[1], t.perdidas_atacante, "Pérdidas del atacante (media)"),
-                          (axs[2], t.batallas, "Batallas (media)")]:
-    Z = np.array(campo)[2:, 1:]       # matriz [a, d] sin las filas/columnas triviales
+for ax, field, title in [(axs[0], t.p_atacante, "P(attacker wins)"),
+                         (axs[1], t.perdidas_atacante, "Attacker losses (mean)"),
+                         (axs[2], t.batallas, "Battles (mean)")]:
+    Z = np.array(field)[2:, 1:]       # matrix [a, d] without the trivial rows/columns
     m = ax.pcolormesh(a, d, Z.T, shading="auto", cmap="viridis")
-    ax.set_xlabel("tropas del atacante"); ax.set_ylabel("tropas del defensor")
-    ax.set_title(titulo); fig.colorbar(m, ax=ax)
+    ax.set_xlabel("attacking troops"); ax.set_ylabel("defending troops")
+    ax.set_title(title); fig.colorbar(m, ax=ax)
 plt.tight_layout(); plt.show()
 ```
 
-## Referencia rápida
+## Quick reference
 
 ### `guerra(atacante, defensor, max_dados_defensor=2, dist_batallas=False)`
 
-Devuelve un objeto `Resultado` con estos atributos:
+Returns a `Resultado` object with these attributes:
 
-| Atributo | Contenido |
+| Attribute | Contents |
 | --- | --- |
-| `p_atacante`, `p_defensor` | probabilidad de ganar |
-| `perdidas_atacante`, `perdidas_defensor` | (media, σ) de las tropas perdidas |
-| `restantes_atacante`, `restantes_defensor` | (media, σ) de las tropas que quedan |
-| `batallas` | (media, σ) del número de batallas |
-| `dist_atacante[k]` | P(el atacante pierde k tropas), k = 0 … A − 1 |
-| `dist_defensor[k]` | P(el defensor pierde k tropas), k = 0 … D |
-| `dist_batallas[t]` | P(la guerra dura t batallas), t = 0 … A + D − 2; sólo con `dist_batallas=True` (si no, `None`) |
+| `p_atacante`, `p_defensor` | probability of winning |
+| `perdidas_atacante`, `perdidas_defensor` | (mean, σ) of the troops lost |
+| `restantes_atacante`, `restantes_defensor` | (mean, σ) of the troops remaining |
+| `batallas` | (mean, σ) of the number of battles |
+| `dist_atacante[k]` | P(the attacker loses k troops), k = 0 … A − 1 |
+| `dist_defensor[k]` | P(the defender loses k troops), k = 0 … D |
+| `dist_batallas[t]` | P(the war lasts t battles), t = 0 … A + D − 2; only with `dist_batallas=True` (otherwise `None`) |
 
-Si gana el defensor, al atacante le queda 1 tropa en el territorio de origen, así que
-sus pérdidas máximas son A − 1. Al conquistar, el atacante debe mover al menos una
-tropa y dejar al menos una.
+If the defender wins, the attacker is left with 1 troop in the home region, so its maximum
+losses are A − 1. On conquering, the attacker must move at least one troop and leave at
+least one behind.
 
 ### `tabla(max_atacante, max_defensor, max_dados_defensor=2)`
 
-Devuelve un objeto `Tabla`. Cada campo es una lista de listas indexada `[a][d]`;
-`np.array(campo)` tiene forma `(max_atacante + 1, max_defensor + 1)`:
+Returns a `Tabla` object. Each field is a list of lists indexed `[a][d]`;
+`np.array(field)` has shape `(max_atacante + 1, max_defensor + 1)`:
 
 `p_atacante`, `perdidas_atacante`, `sigma_perdidas_atacante`, `perdidas_defensor`,
 `sigma_perdidas_defensor`, `batallas`, `sigma_batallas`.
 
-La fila `a = 0` no tiene sentido (`nan`). La fila `a = 1` y la columna `d = 0` son
-guerras ya terminadas, con P = 0 o 1 y pérdidas y batallas nulas.
+Row `a = 0` is meaningless (`nan`). Row `a = 1` and column `d = 0` are wars that are
+already over, with P = 0 or 1 and zero losses and battles.
 
 ### `prob_batalla(dados_atacante, dados_defensor)`
 
-Probabilidades exactas de una sola batalla, como fracciones:
+Exact probabilities of a single battle, as fractions:
 
 ```python
 >>> from cc_guerra import prob_batalla
@@ -349,20 +358,20 @@ Probabilidades exactas de una sola batalla, como fracciones:
 {(0, 2): Fraction(1445, 3888), (1, 1): Fraction(2611, 7776), (2, 0): Fraction(2275, 7776)}
 ```
 
-La clave es (tropas que pierde el atacante, tropas que pierde el defensor).
+The key is (troops lost by the attacker, troops lost by the defender).
 
-## Rendimiento y precisión
+## Performance and accuracy
 
-| Cálculo | 100 contra 100 | 1000 contra 1000 |
+| Calculation | 100 against 100 | 1000 against 1000 |
 | --- | --- | --- |
 | `guerra()` | 0.01 s | 0.3–0.4 s |
 | `guerra(..., dist_batallas=True)` | 0.01 s | 2–4 s |
-| `tabla()`, todos los pares | 0.02 s | unos 2 s |
+| `tabla()`, all pairs | 0.02 s | about 2 s |
 
-Tiempos medidos en un Mac con Python 3.11 y 3.15. En la página web, Python corre en
-WebAssembly y es algo más lento (unas 2–3 veces).
+Times measured on a Mac with Python 3.11 and 3.15. On the web page, Python runs in
+WebAssembly and is somewhat slower (about 2–3 times).
 
-Los resultados se validaron frente a una simulación Monte Carlo y frente a una versión
-anterior del cálculo exacto (coinciden hasta ~1e−11), y `tabla()` coincide con
-`guerra()` hasta ~1e−13. Las σ se calculan de forma numéricamente estable, sin restar
+The results were validated against a Monte Carlo simulation and against an earlier version
+of the exact calculation (they agree to ~1e−11), and `tabla()` agrees with `guerra()` to
+~1e−13. The σ values are calculated in a numerically stable way, without subtracting
 E[X²] − E[X]².
