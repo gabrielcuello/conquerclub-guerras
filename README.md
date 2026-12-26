@@ -1,7 +1,8 @@
 # cc_guerra.py — cálculo exacto de guerras de Conquer Club
 
 **Calculadora en el navegador:** https://gabrielcuello.github.io/conquerclub-guerras/
-(no hace falta instalar nada).
+(no hace falta instalar nada). La página inicial está en inglés; la versión en español está en
+https://gabrielcuello.github.io/conquerclub-guerras/es.html
 
 `cc_guerra.py` calcula **de forma exacta** el resultado de una guerra de Risk con las
 reglas de Conquer Club: un atacante con *A* tropas ataca a un defensor con *D* tropas,
@@ -89,7 +90,7 @@ En los ejemplos siguientes, «la carpeta del script» es la carpeta donde está
 
 ## 0. Desde el navegador (página web)
 
-Abre https://gabrielcuello.github.io/conquerclub-guerras/, introduce las tropas de cada
+Abre https://gabrielcuello.github.io/conquerclub-guerras/es.html, introduce las tropas de cada
 bando y pulsa «Calcular guerra» o «Tabla de probabilidades». La primera vez tarda unos
 segundos en cargar Python; después cada cálculo es casi instantáneo. Nada se envía a
 ningún servidor: todo se calcula en tu navegador.
@@ -104,7 +105,7 @@ tabla.
 navegador con [Pyodide](https://pyodide.org) (Python compilado a WebAssembly). No hay
 servidor ni traducción a JavaScript: si cambias el script, la página usa la versión nueva.
 
-Archivos: `index.html`, `css/estilo.css`, `js/app.js` (interfaz y gráficos) y
+Archivos: `index.html` (inglés), `es.html` (español), `css/estilo.css`, `js/app.js` (interfaz y gráficos, con los textos en los dos idiomas) y
 `js/worker.js` (carga Python y llama a `guerra()`, `tabla()` y `avance()`).
 
 Para probarla en tu ordenador hace falta un servidor local (abrir el archivo con doble

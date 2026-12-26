@@ -2,6 +2,85 @@
 // cc_avance.py dentro de js/worker.js; aquí sólo se leen los datos y se dibujan.
 
 const $ = (id) => document.getElementById(id);
+
+// Textos de la interfaz. El idioma lo fija <html lang> en cada página:
+// index.html (inglés) y es.html (español).
+const TEXTOS = {
+  es: {
+    python: "Python en el navegador con Pyodide",
+    listoGuerra: "Listo. Introduce las tropas y pulsa «Calcular guerra».",
+    listoAvance: "Listo. Introduce las tropas y pulsa «Calcular avance».",
+    errorCarga: "No se pudo cargar Python: ",
+    minAtacante: "El atacante necesita al menos 2 tropas.",
+    minDefensor: "El defensor necesita al menos 1 tropa.",
+    maxTropas: (n) => `Máximo ${n} tropas por bando.`,
+    maxTabla: (n) => `La tabla admite hasta ${n} tropas por bando.`,
+    sinRegiones: "Escribe las tropas de al menos una región.",
+    malRegiones: "Escribe las regiones como números enteros mayores que 0 separados por comas, por ejemplo: 5, 3, 2.",
+    separa: "Separa las regiones con comas o espacios.",
+    resumen: (n, t) => `${n} ${n === 1 ? "región" : "regiones"}, ${t} ${t === 1 ? "tropa defensora" : "tropas defensoras"} en total.`,
+    omitida: (n) => ` (distribución de batallas omitida: sólo hasta ${n} tropas en total)`,
+    faltan: (n) => `. Para conquistar ${n} ${n === 1 ? "región" : "regiones"} hacen falta al menos ${n + 1} tropas`,
+    calculando: "Calculando…",
+    calculandoTabla: "Calculando la tabla…",
+    calculado: (t) => `Calculado en ${t}`,
+    tablaCalculada: (t) => `Tabla calculada en ${t}.`,
+    tituloGuerra: (a, d, m) => `Atacante ${a} contra defensor ${d} · defensor con hasta ${m} dado${m > 1 ? "s" : ""}`,
+    tituloAvance: (a, n, t, m) => `Atacante ${a} contra ${n} ${n === 1 ? "región" : "regiones"} (${t} ${t === 1 ? "tropa" : "tropas"}) · defensor con hasta ${m} dado${m > 1 ? "s" : ""}`,
+    tituloTabla: (a, d, m) => `P(gana el atacante) · atacante 2–${a}, defensor 1–${d} · hasta ${m} dado${m > 1 ? "s" : ""} en defensa`,
+    perdidasAt: "Tropas perdidas por el atacante",
+    perdidasDef: "Tropas perdidas por el defensor",
+    ejePerdidas: "tropas perdidas",
+    duracion: "Duración de la guerra",
+    ejeBatallas: "número de batallas",
+    sinDist: (m, s) => `Media ${m} ± ${s} batallas.<br>
+      Marca la casilla para ver la distribución completa.`,
+    subGrafico: (m, s) => `Media ${m} · σ ${s} (línea discontinua; banda ±σ)`,
+    dura: (k) => `${k} batalla${k === 1 ? "" : "s"}`,
+    pierde: (k) => `pierde ${k} tropa${k === 1 ? "" : "s"}`,
+    colAt: "P(atacante pierde k)", colDef: "P(defensor pierde k)", colBat: "P(dura k batallas)",
+    celda: (a, d) => `Atacante ${a} vs defensor ${d}`,
+  },
+  en: {
+    python: "Python in the browser with Pyodide",
+    listoGuerra: "Ready. Enter the troops and press “Calculate war”.",
+    listoAvance: "Ready. Enter the troops and press “Calculate advance”.",
+    errorCarga: "Could not load Python: ",
+    minAtacante: "The attacker needs at least 2 troops.",
+    minDefensor: "The defender needs at least 1 troop.",
+    maxTropas: (n) => `Maximum ${n} troops per side.`,
+    maxTabla: (n) => `The table allows up to ${n} troops per side.`,
+    sinRegiones: "Enter the troops of at least one region.",
+    malRegiones: "Enter the regions as whole numbers greater than 0 separated by commas, for example: 5, 3, 2.",
+    separa: "Separate the regions with commas or spaces.",
+    resumen: (n, t) => `${n} region${n === 1 ? "" : "s"}, ${t} defending troop${t === 1 ? "" : "s"} in total.`,
+    omitida: (n) => ` (battle distribution omitted: only up to ${n} troops in total)`,
+    faltan: (n) => `. Conquering ${n} region${n === 1 ? "" : "s"} takes at least ${n + 1} troops`,
+    calculando: "Calculating…",
+    calculandoTabla: "Calculating the table…",
+    calculado: (t) => `Calculated in ${t}`,
+    tablaCalculada: (t) => `Table calculated in ${t}.`,
+    tituloGuerra: (a, d, m) => `Attacker ${a} vs defender ${d} · defender rolls up to ${m} ${m > 1 ? "dice" : "die"}`,
+    tituloAvance: (a, n, t, m) => `Attacker ${a} vs ${n} region${n === 1 ? "" : "s"} (${t} troop${t === 1 ? "" : "s"}) · defender rolls up to ${m} ${m > 1 ? "dice" : "die"}`,
+    tituloTabla: (a, d, m) => `P(attacker wins) · attacker 2–${a}, defender 1–${d} · up to ${m} defending ${m > 1 ? "dice" : "die"}`,
+    perdidasAt: "Troops lost by the attacker",
+    perdidasDef: "Troops lost by the defender",
+    ejePerdidas: "troops lost",
+    duracion: "Length of the war",
+    ejeBatallas: "number of battles",
+    sinDist: (m, s) => `Mean ${m} ± ${s} battles.<br>
+      Tick the box to see the full distribution.`,
+    subGrafico: (m, s) => `Mean ${m} · σ ${s} (dashed line; ±σ band)`,
+    dura: (k) => `${k} battle${k === 1 ? "" : "s"}`,
+    pierde: (k) => `loses ${k} troop${k === 1 ? "" : "s"}`,
+    colAt: "P(attacker loses k)", colDef: "P(defender loses k)", colBat: "P(lasts k battles)",
+    celda: (a, d) => `Attacker ${a} vs defender ${d}`,
+  },
+};
+const IDIOMA = document.documentElement.lang === "es" ? "es" : "en";
+const TXT = TEXTOS[IDIOMA];
+const PCT = IDIOMA === "es" ? " %" : "%";
+
 const LIMITE_GUERRA = 2000;      // tropas por bando
 const LIMITE_BATALLAS = 800;     // A + D máximo para la distribución de batallas
 const LIMITE_TABLA = 100;        // tamaño máximo del mapa
@@ -21,16 +100,16 @@ function pedir(orden, args) {
 worker.onmessage = ({ data }) => {
   if (data.tipo === "listo") {
     pythonListo = true;
-    $("version").textContent = `cc_guerra.py v${data.version} · Python en el navegador con Pyodide`;
-    estado("Listo. Introduce las tropas y pulsa «Calcular guerra».");
-    estado("Listo. Introduce las tropas y pulsa «Calcular avance».", false, false, "av-estado");
+    $("version").textContent = `cc_guerra.py v${data.version} · ${TXT.python}`;
+    estado(TXT.listoGuerra);
+    estado(TXT.listoAvance, false, false, "av-estado");
     ocupado(false);
     calcularPestana();                      // muestra un primer ejemplo
     return;
   }
   if (data.tipo === "error_carga") {
     for (const id of ["estado", "av-estado"])
-      estado("No se pudo cargar Python: " + data.mensaje, true, false, id);
+      estado(TXT.errorCarga + data.mensaje, true, false, id);
     return;
   }
   const p = pendientes.get(data.id);
@@ -58,7 +137,17 @@ const urls = {};                            // enlace del último cálculo de ca
 
 function guardarURL(cual, url) {
   urls[cual] = url;
-  if (cual === pestana) history.replaceState(null, "", url);
+  if (cual === pestana) ponerURL(url);
+}
+
+// El botón de idioma lleva a la otra página con el mismo cálculo.
+function ponerURL(url) {
+  history.replaceState(null, "", url);
+  enlazarIdioma();
+}
+function enlazarIdioma() {
+  const b = $("btn-idioma");
+  b.href = b.getAttribute("href").split("?")[0] + location.search;
 }
 
 function calcularPestana() {
@@ -73,15 +162,15 @@ function abrirPestana(cual) {
     $("tab-" + p).tabIndex = p === cual ? 0 : -1;
   }
   ocultarTooltip();
-  if (urls[cual]) history.replaceState(null, "", urls[cual]);
+  if (urls[cual]) ponerURL(urls[cual]);
   else if (pythonListo) calcularPestana();  // primera visita: muestra un ejemplo
 }
 
 function leerEntradas() {
   const a = Number($("atacante").value), d = Number($("defensor").value);
   const m = Number($("dados").value);
-  if (!Number.isInteger(a) || a < 2) throw new Error("El atacante necesita al menos 2 tropas.");
-  if (!Number.isInteger(d) || d < 1) throw new Error("El defensor necesita al menos 1 tropa.");
+  if (!Number.isInteger(a) || a < 2) throw new Error(TXT.minAtacante);
+  if (!Number.isInteger(d) || d < 1) throw new Error(TXT.minDefensor);
   return { a, d, m };
 }
 
@@ -96,23 +185,23 @@ async function calcularGuerra() {
   try {
     e = leerEntradas();
     if (e.a > LIMITE_GUERRA || e.d > LIMITE_GUERRA)
-      throw new Error(`Máximo ${LIMITE_GUERRA} tropas por bando.`);
+      throw new Error(TXT.maxTropas(LIMITE_GUERRA));
   } catch (err) { return estado(err.message, true); }
 
   let conBatallas = $("con-batallas").checked;
   let aviso = "";
   if (conBatallas && e.a + e.d > LIMITE_BATALLAS) {
     conBatallas = false;
-    aviso = ` (distribución de batallas omitida: sólo hasta ${LIMITE_BATALLAS} tropas en total)`;
+    aviso = TXT.omitida(LIMITE_BATALLAS);
   }
   ocupado(true);
-  estado("Calculando…", false, true);
+  estado(TXT.calculando, false, true);
   try {
     const r = await pedir("guerra", [e.a, e.d, e.m, conBatallas]);
     mostrarGuerra(r.datos);
     $("res-tabla").hidden = true;
     actualizarURL();
-    estado(`Calculado en ${formatoMs(r.ms)}${aviso}.`);
+    estado(`${TXT.calculado(formatoMs(r.ms))}${aviso}.`);
   } catch (err) {
     estado(err.message, true);
   } finally { ocupado(false); }
@@ -120,18 +209,18 @@ async function calcularGuerra() {
 
 const pct = (p) => {
   const v = p * 100;
-  if (v > 0 && v < 0.01) return "< 0,01 %";
-  if (v < 100 && v > 99.99) return "> 99,99 %";
-  return v.toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " %";
+  if (v > 0 && v < 0.01) return "< " + num(0.01) + PCT;
+  if (v < 100 && v > 99.99) return "> " + num(99.99) + PCT;
+  return num(v) + PCT;
 };
-const num = (x, dec = 2) => x.toLocaleString("es", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const num = (x, dec = 2) => x.toLocaleString(IDIOMA, { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const ms = ([m, s]) => `${num(m)} <small>± ${num(s)}</small>`;
 const formatoMs = (t) => t < 1000 ? `${Math.max(1, Math.round(t))} ms` : `${num(t / 1000, 1)} s`;
 
 function mostrarGuerra(r) {
   $("res-guerra").hidden = false;
   $("titulo-guerra").textContent =
-    `Atacante ${r.atacante} contra defensor ${r.defensor} · defensor con hasta ${r.m} dado${r.m > 1 ? "s" : ""}`;
+    TXT.tituloGuerra(r.atacante, r.defensor, r.m);
   mostrarResumen(r, "");
 }
 
@@ -150,16 +239,15 @@ function mostrarResumen(r, pre) {
   $("c-b").innerHTML = ms(r.batallas);
 
   grafico($("g-at"), r.dist_atacante, r.perdidas_atacante, "--atacante",
-          "Tropas perdidas por el atacante", "tropas perdidas", "pierde");
+          TXT.perdidasAt, TXT.ejePerdidas, "pierde");
   grafico($("g-def"), r.dist_defensor, r.perdidas_defensor, "--defensor",
-          "Tropas perdidas por el defensor", "tropas perdidas", "pierde");
+          TXT.perdidasDef, TXT.ejePerdidas, "pierde");
   if (r.dist_batallas) {
     grafico($("g-bat"), r.dist_batallas, r.batallas, "--texto-2",
-            "Duración de la guerra", "número de batallas", "dura");
+            TXT.duracion, TXT.ejeBatallas, "dura");
   } else {
-    $("g-bat").innerHTML = `<figcaption>Duración de la guerra</figcaption>
-      <div class="vacio">Media ${num(r.batallas[0])} ± ${num(r.batallas[1])} batallas.<br>
-      Marca la casilla para ver la distribución completa.</div>`;
+    $("g-bat").innerHTML = `<figcaption>${TXT.duracion}</figcaption>
+      <div class="vacio">${TXT.sinDist(num(r.batallas[0]), num(r.batallas[1]))}</div>`;
   }
   tablaDistribuciones(r, $("tabla-dist"));
 }
@@ -187,7 +275,7 @@ function grafico(fig, dist, [media, sigma], varColor, titulo, ejeX, verbo) {
   for (let j = 0; j <= nY; j++) {                      // rejilla y eje Y
     const v = pasoY * j, yy = y(v);
     s += `<line class="${j ? "rejilla" : "eje"}" x1="${ml}" x2="${W - mr}" y1="${yy}" y2="${yy}"/>`;
-    s += `<text x="${ml - 6}" y="${yy + 4}" text-anchor="end">${(v * 100).toLocaleString("es", { maximumFractionDigits: 1 })} %</text>`;
+    s += `<text x="${ml - 6}" y="${yy + 4}" text-anchor="end">${(v * 100).toLocaleString(IDIOMA, { maximumFractionDigits: 1 })}${PCT}</text>`;
   }
   const xm = ml + (media - i0 + 0.5) * ancho;
   s += `<rect class="banda" x="${xm - sigma * ancho}" y="${mt}" width="${2 * sigma * ancho}" height="${H - mt - mb}"/>`;
@@ -208,14 +296,14 @@ function grafico(fig, dist, [media, sigma], varColor, titulo, ejeX, verbo) {
   s += "</svg>";
 
   fig.innerHTML = `<figcaption>${titulo}</figcaption>
-    <div class="sub">Media ${num(media)} · σ ${num(sigma)} (línea discontinua; banda ±σ)</div>${s}`;
+    <div class="sub">${TXT.subGrafico(num(media), num(sigma))}</div>${s}`;
 
   fig.querySelectorAll(".zona").forEach((z) => {
     const k = +z.dataset.k;
     const barra = fig.querySelector(`.barra[data-k="${k}"]`);
     z.addEventListener("mousemove", (ev) => {
       barra && barra.classList.add("activa");
-      const texto = verbo === "dura" ? `${k} batallas` : `pierde ${k} tropa${k === 1 ? "" : "s"}`;
+      const texto = TXT[verbo](k);
       mostrarTooltip(ev, `<b>${texto}</b>: ${pct(dist[k])}`);
     });
     z.addEventListener("mouseleave", () => { barra && barra.classList.remove("activa"); ocultarTooltip(); });
@@ -229,7 +317,7 @@ function pasoTicks(n) {
 function tablaDistribuciones(r, destino) {
   const n = Math.max(r.dist_atacante.length, r.dist_defensor.length,
                      r.dist_batallas ? r.dist_batallas.length : 0);
-  let h = `<table><thead><tr><th>k</th><th>P(atacante pierde k)</th><th>P(defensor pierde k)</th>${r.dist_batallas ? "<th>P(dura k batallas)</th>" : ""}</tr></thead><tbody>`;
+  let h = `<table><thead><tr><th>k</th><th>${TXT.colAt}</th><th>${TXT.colDef}</th>${r.dist_batallas ? `<th>${TXT.colBat}</th>` : ""}</tr></thead><tbody>`;
   const f = (arr, k) => (k < arr.length && arr[k] > 0) ? arr[k].toPrecision(6) : "";
   for (let k = 0; k < n; k++)
     h += `<tr><th>${k}</th><td>${f(r.dist_atacante, k)}</td><td>${f(r.dist_defensor, k)}</td>${r.dist_batallas ? `<td>${f(r.dist_batallas, k)}</td>` : ""}</tr>`;
@@ -242,16 +330,16 @@ async function calcularTabla() {
   try {
     e = leerEntradas();
     if (e.a > LIMITE_TABLA || e.d > LIMITE_TABLA)
-      throw new Error(`La tabla admite hasta ${LIMITE_TABLA} tropas por bando.`);
+      throw new Error(TXT.maxTabla(LIMITE_TABLA));
   } catch (err) { return estado(err.message, true); }
   ocupado(true);
-  estado("Calculando la tabla…", false, true);
+  estado(TXT.calculandoTabla, false, true);
   try {
     const r = await pedir("tabla", [e.a, e.d, e.m]);
     mostrarTabla(r.datos);
     $("res-guerra").hidden = true;
     actualizarURL("&tabla=1");
-    estado(`Tabla calculada en ${formatoMs(r.ms)}.`);
+    estado(TXT.tablaCalculada(formatoMs(r.ms)));
   } catch (err) {
     estado(err.message, true);
   } finally { ocupado(false); }
@@ -266,7 +354,7 @@ function mezcla(c1, c2, t) { return c1.map((v, i) => Math.round(v + (c2[i] - v) 
 function mostrarTabla(t) {
   $("res-tabla").hidden = false;
   $("titulo-tabla").textContent =
-    `P(gana el atacante) · atacante 2–${t.max_atacante}, defensor 1–${t.max_defensor} · hasta ${t.m} dado${t.m > 1 ? "s" : ""} en defensa`;
+    TXT.tituloTabla(t.max_atacante, t.max_defensor, t.m);
   const css = getComputedStyle(document.documentElement);
   const cAt = hexARgb(css.getPropertyValue("--atacante"));
   const cDef = hexARgb(css.getPropertyValue("--defensor"));
@@ -291,7 +379,7 @@ function mostrarTabla(t) {
 $("mapa").addEventListener("mousemove", (ev) => {
   const td = ev.target.closest("td");
   if (!td) return ocultarTooltip();
-  mostrarTooltip(ev, `Atacante ${td.dataset.a} vs defensor ${td.dataset.d}: <b>${pct(+td.dataset.p)}</b>`);
+  mostrarTooltip(ev, `${TXT.celda(td.dataset.a, td.dataset.d)}: <b>${pct(+td.dataset.p)}</b>`);
 });
 $("mapa").addEventListener("mouseleave", ocultarTooltip);
 $("mapa").addEventListener("click", (ev) => {      // clic en una celda: calcula esa guerra
@@ -306,21 +394,21 @@ $("mapa").addEventListener("click", (ev) => {      // clic en una celda: calcula
 // ------------------------------------------------------------------ avance
 function leerRegiones() {
   const partes = $("av-regiones").value.split(/[\s,;+]+/).filter(Boolean);
-  if (!partes.length) throw new Error("Escribe las tropas de al menos una región.");
+  if (!partes.length) throw new Error(TXT.sinRegiones);
   return partes.map((t) => {
     if (!/^\d+$/.test(t) || Number(t) < 1)
-      throw new Error("Escribe las regiones como números enteros mayores que 0 separados por comas, por ejemplo: 5, 3, 2.");
+      throw new Error(TXT.malRegiones);
     return Number(t);
   });
 }
 
 function leerAvance() {
   const a = Number($("av-atacante").value), m = Number($("av-dados").value);
-  if (!Number.isInteger(a) || a < 2) throw new Error("El atacante necesita al menos 2 tropas.");
+  if (!Number.isInteger(a) || a < 2) throw new Error(TXT.minAtacante);
   const regiones = leerRegiones();
   const total = regiones.reduce((s, d) => s + d, 0);
   if (a > LIMITE_GUERRA || total > LIMITE_GUERRA)
-    throw new Error(`Máximo ${LIMITE_GUERRA} tropas por bando.`);
+    throw new Error(TXT.maxTropas(LIMITE_GUERRA));
   return { a, regiones, total, m };
 }
 
@@ -328,8 +416,8 @@ function resumirRegiones() {
   let texto = "";
   try {
     const r = leerRegiones();
-    texto = `${r.length} ${r.length === 1 ? "región" : "regiones"}, ${r.reduce((s, d) => s + d, 0)} tropas defensoras en total.`;
-  } catch (err) { texto = "Separa las regiones con comas o espacios."; }
+    texto = TXT.resumen(r.length, r.reduce((s, d) => s + d, 0));
+  } catch (err) { texto = TXT.separa; }
   $("av-resumen").textContent = texto;
 }
 
@@ -342,18 +430,18 @@ async function calcularAvance() {
   let aviso = "";
   if (conBatallas && e.a + e.total > LIMITE_BATALLAS) {
     conBatallas = false;
-    aviso = ` (distribución de batallas omitida: sólo hasta ${LIMITE_BATALLAS} tropas en total)`;
+    aviso = TXT.omitida(LIMITE_BATALLAS);
   }
   const n = e.regiones.length;
   if (e.a < n + 1)                          // deja 1 tropa en cada región
-    aviso += `. Para conquistar ${n} regiones hacen falta al menos ${n + 1} tropas`;
+    aviso += TXT.faltan(n);
   ocupado(true);
-  decir("Calculando…", false, true);
+  decir(TXT.calculando, false, true);
   try {
     const r = await pedir("avance", [e.a, e.regiones, e.m, conBatallas]);
     mostrarAvance(r.datos);
     guardarURL("avance", `?a=${e.a}&r=${e.regiones.join(",")}&m=${e.m}`);
-    decir(`Calculado en ${formatoMs(r.ms)}${aviso}.`);
+    decir(`${TXT.calculado(formatoMs(r.ms))}${aviso}.`);
   } catch (err) {
     decir(err.message, true);
   } finally { ocupado(false); }
@@ -364,7 +452,7 @@ function mostrarAvance(r) {
   const total = r.defensores.reduce((s, d) => s + d, 0);
   $("res-avance").hidden = false;
   $("av-titulo").textContent =
-    `Atacante ${r.atacante} contra ${n} ${n === 1 ? "región" : "regiones"} (${total} tropas) · defensor con hasta ${r.m} dado${r.m > 1 ? "s" : ""}`;
+    TXT.tituloAvance(r.atacante, n, total, r.m);
   $("av-regiones-res").innerHTML = r.regiones.map((x, i) => `<tr>
     <th>${i + 1}</th><td>${x.defensor}</td>
     <td><div class="medidor"><div class="pista"><div class="relleno" style="width:${x.p * 100}%"></div></div><span class="cifra-p">${pct(x.p)}</span></div></td>
@@ -402,6 +490,7 @@ for (const p of ["guerra", "avance"]) {
 // Permite compartir un cálculo con un enlace: ?a=20&d=20&m=2 (una región) o
 // ?a=20&r=5,3,2&m=2 (varias regiones)
 (() => {
+  enlazarIdioma();
   const q = new URLSearchParams(location.search);
   if (q.has("r")) {
     $("av-regiones").value = q.get("r").split(",").join(", ");

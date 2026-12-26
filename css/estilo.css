@@ -60,6 +60,14 @@ code { font-family: var(--mono); font-size: .9em; }
 .cabecera h1 { margin: 0 0 6px; font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -.02em; }
 .subtitulo { margin: 0; opacity: .9; max-width: 60ch; }
 
+.idioma {
+  float: right; margin: 0 0 8px 16px; padding: 6px 14px;
+  border: 1px solid rgba(255,255,255,.55); border-radius: 10px;
+  color: #fff; font-size: .9rem; font-weight: 600; text-decoration: none;
+}
+.idioma:hover { background: rgba(255,255,255,.18); }
+.idioma:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
 /* ---- Tarjetas ---- */
 .tarjeta {
   background: var(--superficie);
