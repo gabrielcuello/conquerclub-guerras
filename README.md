@@ -30,10 +30,11 @@ Rules: in each battle the attacker rolls min(3, a − 1) dice and the defender m
 Dice are compared from highest to lowest, and the defender wins ties. The variant with up
 to 3 defending dice is selected with `max_dados_defensor=3` (or `-m 3`).
 
-The scripts themselves are in Spanish: their output, their help and the names of their
-functions and attributes. The most common words are *guerra* (war), *avance* (advance),
-*tabla* (table), *atacante* (attacker), *defensor* (defender), *pérdidas* (losses),
-*restantes* (remaining), *batallas* (battles) and *dados* (dice).
+The scripts print their results, help and error messages in Spanish (the default), English
+or French: use `--lang en` on the command line, or `idioma("en")` in Python. The names of
+functions, attributes and options are always in Spanish. The most common words are *guerra*
+(war), *avance* (advance), *tabla* (table), *atacante* (attacker), *defensor* (defender),
+*perdidas* (losses), *restantes* (remaining), *batallas* (battles) and *dados* (dice).
 
 ## Several regions in a row: `cc_avance.py`
 
@@ -135,24 +136,20 @@ chmod +x cc_guerra.py
 You can then run it directly from that folder:
 
 ```bash
-./cc_guerra.py 20 20
+./cc_guerra.py 20 20 --lang en
 ```
 
 ```text
-Atacante 20 vs defensor 20   (defensor máx. 2 dados)
-  P(gana atacante)           =    0.5775
-  P(gana defensor)           =    0.4225
-  Pérdidas atacante          =   15.2482 ± 4.1075
-  Pérdidas defensor          =   17.5646 ± 3.6019
-  Tropas restantes atacante  =    4.7518 ± 4.1075
-  Tropas restantes defensor  =    2.4354 ± 3.6019
-  Batallas                   =   16.8711 ± 1.8410
-  (± = desviación típica de la distribución en una guerra; el cálculo es exacto)
+Attacker 20 vs defender 20   (defender max. dice: 2)
+  P(attacker wins)           =    0.5775
+  P(defender wins)           =    0.4225
+  Attacker losses            =   15.2482 ± 4.1075
+  Defender losses            =   17.5646 ± 3.6019
+  Attacker troops remaining  =    4.7518 ± 4.1075
+  Defender troops remaining  =    2.4354 ± 3.6019
+  Battles                    =   16.8711 ± 1.8410
+  (± = standard deviation of the distribution in one war; the calculation is exact)
 ```
-
-The lines are, in order: probability that the attacker wins, probability that the defender
-wins, attacker losses, defender losses, attacker troops remaining, defender troops
-remaining and number of battles.
 
 Options:
 
@@ -161,6 +158,7 @@ Options:
 | `-d`, `--distribuciones` | adds the distribution of troops lost and of battles |
 | `-t`, `--tabla` | table of P(attacker wins) for all pairs a ≤ A, d ≤ D |
 | `-m N`, `--max-dados-defensor N` | maximum number of defender dice: 1, 2 (default) or 3 |
+| `-l`, `--lang` | language of the texts: `es` (default), `en` or `fr` |
 | `-h`, `--help` | help |
 | `--version` | version |
 
@@ -214,8 +212,9 @@ and import it:
 
 ```python
 # my_analysis.py
-from cc_guerra import guerra, tabla
+from cc_guerra import guerra, idioma, tabla
 
+idioma("en")                              # summaries and errors in English
 r = guerra(20, 20)
 print(r)                                  # the same summary as in the terminal
 
@@ -245,8 +244,9 @@ With the notebook in the same folder as `cc_guerra.py` (otherwise, use the
 `sys.path.append` from the previous section):
 
 ```python
-from cc_guerra import guerra, tabla
+from cc_guerra import guerra, idioma, tabla
 
+idioma("en")
 guerra(20, 20)            # as the last line of the cell, displays the summary
 ```
 
@@ -260,7 +260,7 @@ r.p_atacante, r.perdidas_defensor, r.batallas
 You can also run it as from the terminal, with the `%run` magic command:
 
 ```python
-%run cc_guerra.py 20 20 -d
+%run cc_guerra.py 20 20 -d --lang en
 ```
 
 If you modify `cc_guerra.py` while the notebook is open, reload it (or restart the
@@ -360,6 +360,11 @@ Exact probabilities of a single battle, as fractions:
 ```
 
 The key is (troops lost by the attacker, troops lost by the defender).
+
+### `idioma(codigo=None)`
+
+Sets the language of the texts (`"es"`, `"en"` or `"fr"`) for both scripts and returns the
+current one. Without an argument, it just returns it.
 
 ## Performance and accuracy
 

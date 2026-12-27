@@ -31,6 +31,10 @@ Reglas: en cada batalla el atacante tira min(3, a − 1) dados y el defensor min
 Se comparan los dados de mayor a menor y los empates los gana el defensor. La variante
 con hasta 3 dados de defensa se elige con `max_dados_defensor=3` (o `-m 3`).
 
+Los scripts muestran los resultados, la ayuda y los errores en español (por defecto), inglés
+o francés: con `--lang en` o `--lang fr` en la línea de comandos, o con `idioma("en")` o
+`idioma("fr")` en Python.
+
 ## Varias regiones seguidas: `cc_avance.py`
 
 `cc_avance.py` calcula, también de forma exacta, un ataque a **varias regiones una tras
@@ -153,6 +157,7 @@ Opciones:
 | `-d`, `--distribuciones` | añade la distribución de tropas perdidas y de batallas |
 | `-t`, `--tabla` | tabla de P(gana atacante) para todos los pares a ≤ A, d ≤ D |
 | `-m N`, `--max-dados-defensor N` | máximo de dados del defensor: 1, 2 (por defecto) o 3 |
+| `-l`, `--lang` | idioma de los textos: `es` (por defecto), `en` o `fr` |
 | `-h`, `--help` | ayuda |
 | `--version` | versión |
 
@@ -353,6 +358,11 @@ Probabilidades exactas de una sola batalla, como fracciones:
 ```
 
 La clave es (tropas que pierde el atacante, tropas que pierde el defensor).
+
+### `idioma(codigo=None)`
+
+Elige el idioma de los textos (`"es"`, `"en"` o `"fr"`) para los dos scripts y devuelve el
+actual. Sin argumento, sólo lo devuelve.
 
 ## Rendimiento y precisión
 

@@ -20,6 +20,7 @@ Tres formas de uso (detalles en README.md):
 
   Línea de comandos:      ./cc_guerra.py 20 20
                           python3 cc_guerra.py 20 20 --distribuciones
+                          ./cc_guerra.py 20 20 --lang en     (o fr)
   Desde Python:           from cc_guerra import guerra
                           r = guerra(20, 20)
                           print(r)                    # resumen
@@ -29,6 +30,9 @@ Tres formas de uso (detalles en README.md):
                           from cc_guerra import tabla
                           t = tabla(100, 100)
                           t.p_atacante[a][d]          # para todo a <= 100, d <= 100
+
+Los textos salen en español; idioma("en") o idioma("fr") los cambia a inglés o
+francés (en la línea de comandos, --lang).
 
 Las magnitudes aleatorias (tropas perdidas, número de batallas) se dan como
 (media, sigma), donde sigma es la desviación típica de su distribución en UNA
@@ -46,10 +50,168 @@ from functools import lru_cache
 from itertools import product
 from typing import List, Optional, Tuple
 
-__all__ = ["guerra", "tabla", "prob_batalla", "Resultado", "Tabla"]
-__version__ = "1.0"
+__all__ = ["guerra", "tabla", "prob_batalla", "idioma", "Resultado", "Tabla"]
+__version__ = "1.1"
 
 MediaSigma = Tuple[float, float]
+
+# --------------------------------------------------------------------------
+# Textos en español, inglés y francés
+# --------------------------------------------------------------------------
+_TEXTOS = {
+    "es": {
+        "titulo": "Atacante {} vs defensor {}", "dados": "(defensor máx. {} dados)",
+        "p_at": "P(gana atacante)", "p_def": "P(gana defensor)",
+        "perd_at": "Pérdidas atacante", "perd_def": "Pérdidas defensor",
+        "rest_at": "Tropas restantes atacante", "rest_def": "Tropas restantes defensor",
+        "batallas": "Batallas",
+        "sigma": "(± = desviación típica de la distribución en una guerra; "
+                 "el cálculo es exacto)",
+        "tabla": "Tabla exacta: atacante 2..{}, defensor 1..{} (defensor máx. {} dados)",
+        "campos": "campos",
+        "tabla_ejes": "P(gana atacante): filas = tropas del atacante, columnas = del defensor",
+        "dist_at": "P(atacante pierde k)", "dist_def": "P(defensor pierde k)",
+        "dist_bat": "P(la guerra dura t batallas)",
+        "e_entero": "{} debe ser un entero (recibido {!r})",
+        "e_atacante": "El atacante necesita al menos 2 tropas para atacar.",
+        "e_defensor": "El defensor necesita al menos 1 tropa.",
+        "e_dados": "max_dados_defensor debe ser 1, 2 o 3.",
+        "h_guerra": "Cálculo exacto (cadena de Markov) de una guerra de Risk con las "
+                    "reglas de Conquer Club: probabilidad de ganar, tropas perdidas "
+                    "y número de batallas.",
+        "h_ejemplos": "Ejemplos:",
+        "h_atacante": "tropas del atacante (>= 2)", "h_defensor": "tropas del defensor (>= 1)",
+        "h_dados": "máximo de dados del defensor (def. 2, regla de Conquer Club)",
+        "h_dist": "mostrar también las distribuciones de pérdidas y de batallas",
+        "h_tabla": "mostrar P(gana atacante) para todos los pares a <= atacante, d <= defensor",
+        "h_lang": "idioma de los textos: es (español), en (inglés) o fr (francés)",
+        "av_titulo": "Atacante {} vs regiones {} = {}",
+        "av_region": "región", "av_defensor": "defensor", "av_conquista": "P(conquista)",
+        "av_entran": "tropas que entran si la conquista",
+        "e_lista": "defensores debe ser una lista de enteros, p. ej. [5, 3, 2].",
+        "e_vacia": "Hace falta al menos una región que atacar.",
+        "e_texto": "lista de tropas no válida: {!r}",
+        "h_avance": "Cálculo exacto (cadena de Markov) de una guerra de Conquer Club en la "
+                    "que el atacante conquista varias regiones seguidas, avanzando cada vez "
+                    "con todas las tropas menos una.",
+        "h_defensores": "tropas de cada región del defensor, en el orden de ataque "
+                        "(separadas por espacios o comas)",
+    },
+    "en": {
+        "titulo": "Attacker {} vs defender {}", "dados": "(defender max. dice: {})",
+        "p_at": "P(attacker wins)", "p_def": "P(defender wins)",
+        "perd_at": "Attacker losses", "perd_def": "Defender losses",
+        "rest_at": "Attacker troops remaining", "rest_def": "Defender troops remaining",
+        "batallas": "Battles",
+        "sigma": "(± = standard deviation of the distribution in one war; "
+                 "the calculation is exact)",
+        "tabla": "Exact table: attacker 2..{}, defender 1..{} (defender max. dice: {})",
+        "campos": "fields",
+        "tabla_ejes": "P(attacker wins): rows = attacking troops, columns = defending troops",
+        "dist_at": "P(attacker loses k)", "dist_def": "P(defender loses k)",
+        "dist_bat": "P(the war lasts t battles)",
+        "e_entero": "{} must be an integer (got {!r})",
+        "e_atacante": "The attacker needs at least 2 troops to attack.",
+        "e_defensor": "The defender needs at least 1 troop.",
+        "e_dados": "max_dados_defensor must be 1, 2 or 3.",
+        "h_guerra": "Exact calculation (Markov chain) of a Risk war under Conquer Club "
+                    "rules: probability of winning, troops lost and number of battles.",
+        "h_ejemplos": "Examples:",
+        "h_atacante": "attacking troops (>= 2)", "h_defensor": "defending troops (>= 1)",
+        "h_dados": "maximum number of defender dice (default 2, the Conquer Club rule)",
+        "h_dist": "also show the distributions of losses and of battles",
+        "h_tabla": "show P(attacker wins) for all pairs a <= atacante, d <= defensor",
+        "h_lang": "language of the texts: es (Spanish), en (English) or fr (French)",
+        "av_titulo": "Attacker {} vs regions {} = {}",
+        "av_region": "region", "av_defensor": "defender", "av_conquista": "P(conquest)",
+        "av_entran": "troops moving in if conquered",
+        "e_lista": "defensores must be a list of integers, e.g. [5, 3, 2].",
+        "e_vacia": "At least one region to attack is needed.",
+        "e_texto": "invalid list of troops: {!r}",
+        "h_avance": "Exact calculation (Markov chain) of a Conquer Club war in which the "
+                    "attacker conquers several regions in a row, advancing each time with "
+                    "all troops but one.",
+        "h_defensores": "troops in each of the defender's regions, in order of attack "
+                        "(separated by spaces or commas)",
+    },
+    "fr": {
+        "titulo": "Attaquant {} contre défenseur {}", "dados": "(défenseur : max. {} dés)",
+        "p_at": "P(l'attaquant gagne)", "p_def": "P(le défenseur gagne)",
+        "perd_at": "Pertes attaquant", "perd_def": "Pertes défenseur",
+        "rest_at": "Restantes attaquant", "rest_def": "Restantes défenseur",
+        "batallas": "Batailles",
+        "sigma": "(± = écart type de la distribution pour une guerre ; "
+                 "le calcul est exact)",
+        "tabla": "Tableau exact : attaquant 2..{}, défenseur 1..{} (défenseur : max. {} dés)",
+        "campos": "champs",
+        "tabla_ejes": "P(l'attaquant gagne) : lignes = troupes de l'attaquant, "
+                      "colonnes = du défenseur",
+        "dist_at": "P(attaquant perd k)", "dist_def": "P(défenseur perd k)",
+        "dist_bat": "P(la guerre dure t batailles)",
+        "e_entero": "{} doit être un entier (reçu {!r})",
+        "e_atacante": "L'attaquant a besoin d'au moins 2 troupes pour attaquer.",
+        "e_defensor": "Le défenseur a besoin d'au moins 1 troupe.",
+        "e_dados": "max_dados_defensor doit être 1, 2 ou 3.",
+        "h_guerra": "Calcul exact (chaîne de Markov) d'une guerre de Risk selon les règles "
+                    "de Conquer Club : probabilité de gagner, troupes perdues et nombre "
+                    "de batailles.",
+        "h_ejemplos": "Exemples :",
+        "h_atacante": "troupes de l'attaquant (>= 2)", "h_defensor": "troupes du défenseur (>= 1)",
+        "h_dados": "maximum de dés du défenseur (2 par défaut, règle de Conquer Club)",
+        "h_dist": "afficher aussi les distributions des pertes et des batailles",
+        "h_tabla": "afficher P(l'attaquant gagne) pour toutes les paires a <= atacante, "
+                   "d <= defensor",
+        "h_lang": "langue des textes : es (espagnol), en (anglais) ou fr (français)",
+        "av_titulo": "Attaquant {} contre régions {} = {}",
+        "av_region": "région", "av_defensor": "troupes", "av_conquista": "P(conquête)",
+        "av_entran": "troupes qui y entrent si elle est conquise",
+        "e_lista": "defensores doit être une liste d'entiers, p. ex. [5, 3, 2].",
+        "e_vacia": "Il faut au moins une région à attaquer.",
+        "e_texto": "liste de troupes non valide : {!r}",
+        "h_avance": "Calcul exact (chaîne de Markov) d'une guerre de Conquer Club où "
+                    "l'attaquant conquiert plusieurs régions à la suite, en avançant chaque "
+                    "fois avec toutes ses troupes sauf une.",
+        "h_defensores": "troupes de chaque région du défenseur, dans l'ordre d'attaque "
+                        "(séparées par des espaces ou des virgules)",
+    },
+}
+_idioma = "es"
+
+
+def idioma(codigo: Optional[str] = None) -> str:
+    """Elige el idioma de los textos ("es", "en" o "fr") y devuelve el actual.
+
+    Vale también para cc_avance.py. Sin argumento, sólo devuelve el actual.
+    """
+    global _idioma
+    if codigo is not None:
+        if codigo not in _TEXTOS:
+            raise ValueError("idioma / language / langue: es, en, fr")
+        _idioma = codigo
+    return _idioma
+
+
+def _t(clave: str, *args) -> str:
+    """Texto en el idioma actual, con sus valores."""
+    return _TEXTOS[_idioma][clave].format(*args)
+
+
+def _con_idioma(programa, argv) -> int:
+    """Ejecuta programa(argv) en el idioma de --lang y restaura el anterior.
+
+    --lang se lee antes que el resto, para que la ayuda salga ya traducida.
+    """
+    previo = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    previo.add_argument("-l", "--lang", nargs="?")
+    pedido = previo.parse_known_args(argv)[0].lang
+    anterior = idioma()
+    try:
+        if pedido in _TEXTOS:                       # si no, lo rechaza programa()
+            idioma(pedido)
+        return programa(argv)
+    finally:
+        idioma(anterior)
+
 
 
 # --------------------------------------------------------------------------
@@ -93,13 +255,13 @@ def _comprobar(atacante, defensor, max_dados_defensor):
                 if int(v) != v:
                     raise ValueError
             except (TypeError, ValueError):
-                raise TypeError(f"{nombre} debe ser un entero (recibido {v!r})")
+                raise TypeError(_t("e_entero", nombre, v))
     if atacante < 2:
-        raise ValueError("El atacante necesita al menos 2 tropas para atacar.")
+        raise ValueError(_t("e_atacante"))
     if defensor < 1:
-        raise ValueError("El defensor necesita al menos 1 tropa.")
+        raise ValueError(_t("e_defensor"))
     if max_dados_defensor not in (1, 2, 3):
-        raise ValueError("max_dados_defensor debe ser 1, 2 o 3.")
+        raise ValueError(_t("e_dados"))
     return int(atacante), int(defensor), int(max_dados_defensor)
 
 
@@ -150,20 +312,19 @@ class Resultado:
 
     def __str__(self) -> str:
         filas = [
-            ("P(gana atacante)", self.p_atacante, None),
-            ("P(gana defensor)", self.p_defensor, None),
-            ("Pérdidas atacante", *self.perdidas_atacante),
-            ("Pérdidas defensor", *self.perdidas_defensor),
-            ("Tropas restantes atacante", *self.restantes_atacante),
-            ("Tropas restantes defensor", *self.restantes_defensor),
-            ("Batallas", *self.batallas),
+            (_t("p_at"), self.p_atacante, None),
+            (_t("p_def"), self.p_defensor, None),
+            (_t("perd_at"), *self.perdidas_atacante),
+            (_t("perd_def"), *self.perdidas_defensor),
+            (_t("rest_at"), *self.restantes_atacante),
+            (_t("rest_def"), *self.restantes_defensor),
+            (_t("batallas"), *self.batallas),
         ]
-        txt = [f"Atacante {self.atacante} vs defensor {self.defensor}"
-               f"   (defensor máx. {self.max_dados_defensor} dados)"]
+        txt = [_t("titulo", self.atacante, self.defensor) + "   "
+               + _t("dados", self.max_dados_defensor)]
         for nombre, v, s in filas:
             txt.append(f"  {nombre:26s} = {v:9.4f}" + ("" if s is None else f" ± {s:.4f}"))
-        txt.append("  (± = desviación típica de la distribución en una guerra; "
-                   "el cálculo es exacto)")
+        txt.append("  " + _t("sigma"))
         return "\n".join(txt)
 
     def _repr_pretty_(self, p, cycle):             # bonito en Jupyter/IPython
@@ -327,9 +488,8 @@ class Tabla:
     sigma_batallas: List[List[float]] = field(repr=False)
 
     def __str__(self) -> str:
-        return (f"Tabla exacta: atacante 2..{self.max_atacante}, defensor "
-                f"1..{self.max_defensor} (defensor máx. {self.max_dados_defensor} dados)\n"
-                "  campos [a][d]: p_atacante, perdidas_atacante, sigma_perdidas_atacante,\n"
+        return (_t("tabla", self.max_atacante, self.max_defensor, self.max_dados_defensor)
+                + "\n  " + _t("campos") + " [a][d]: p_atacante, perdidas_atacante, sigma_perdidas_atacante,\n"
                 "                 perdidas_defensor, sigma_perdidas_defensor, batallas, "
                 "sigma_batallas")
 
@@ -405,12 +565,12 @@ def tabla(max_atacante: int, max_defensor: int, max_dados_defensor: int = 2) -> 
 # Línea de comandos
 # --------------------------------------------------------------------------
 def _imprimir_distribuciones(r: Resultado) -> None:
-    print("\n  k   P(atacante pierde k)   P(defensor pierde k)")
+    print(f"\n  k   {_t('dist_at'):>20s}   {_t('dist_def'):>20s}")
     for k in range(max(len(r.dist_atacante), len(r.dist_defensor))):
         pa = r.dist_atacante[k] if k < len(r.dist_atacante) else 0.0
         pd = r.dist_defensor[k] if k < len(r.dist_defensor) else 0.0
         print(f"{k:4d}   {pa:20.6g}   {pd:20.6g}")
-    print("\n  t   P(la guerra dura t batallas)")
+    print("\n  t   " + _t("dist_bat"))
     for t, p in enumerate(r.dist_batallas):
         if p > 0:
             print(f"{t:4d}   {p:20.6g}")
@@ -418,29 +578,31 @@ def _imprimir_distribuciones(r: Resultado) -> None:
 
 def _imprimir_tabla(t: Tabla) -> None:
     D = t.max_defensor
-    print("P(gana atacante): filas = tropas del atacante, columnas = del defensor")
+    print(_t("tabla_ejes"))
     print("  A\\D " + "".join(f"{d:7d}" for d in range(1, D + 1)))
     for a in range(2, t.max_atacante + 1):
         print(f"{a:5d} " + "".join(f"{t.p_atacante[a][d]:7.3f}" for d in range(1, D + 1)))
 
 
 def main(argv=None) -> int:
+    return _con_idioma(_main, argv)
+
+
+def _main(argv) -> int:
     ap = argparse.ArgumentParser(
         prog="cc_guerra.py",
-        description="Cálculo exacto (cadena de Markov) de una guerra de Risk con las "
-                    "reglas de Conquer Club: probabilidad de ganar, tropas perdidas "
-                    "y número de batallas.",
-        epilog="Ejemplos:  cc_guerra.py 20 20    cc_guerra.py 10 8 -d    "
+        description=_t("h_guerra"),
+        epilog=_t("h_ejemplos") + "  cc_guerra.py 20 20    cc_guerra.py 10 8 -d    "
                "cc_guerra.py 12 10 --tabla")
-    ap.add_argument("atacante", type=int, help="tropas del atacante (>= 2)")
-    ap.add_argument("defensor", type=int, help="tropas del defensor (>= 1)")
+    ap.add_argument("atacante", type=int, help=_t("h_atacante"))
+    ap.add_argument("defensor", type=int, help=_t("h_defensor"))
     ap.add_argument("-m", "--max-dados-defensor", type=int, default=2, choices=[1, 2, 3],
-                    help="máximo de dados del defensor (def. 2, regla de Conquer Club)")
+                    help=_t("h_dados"))
     ap.add_argument("-d", "--distribuciones", action="store_true",
-                    help="mostrar también las distribuciones de pérdidas y de batallas")
+                    help=_t("h_dist"))
     ap.add_argument("-t", "--tabla", action="store_true",
-                    help="mostrar P(gana atacante) para todos los pares a <= atacante, "
-                         "d <= defensor")
+                    help=_t("h_tabla"))
+    ap.add_argument("-l", "--lang", choices=list(_TEXTOS), help=_t("h_lang"))
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = ap.parse_args(argv)
 

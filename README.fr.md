@@ -31,10 +31,12 @@ Règles : à chaque bataille, l'attaquant lance min(3, a − 1) dés et le défe
 Les dés sont comparés du plus fort au plus faible et, en cas d'égalité, le défenseur gagne.
 La variante avec jusqu'à 3 dés en défense se choisit avec `max_dados_defensor=3` (ou `-m 3`).
 
-Les scripts eux-mêmes sont en espagnol : ce qu'ils affichent, leur aide et les noms de
-leurs fonctions et attributs. Les mots les plus courants sont *guerra* (guerre), *avance*
-(avancée), *tabla* (tableau), *atacante* (attaquant), *defensor* (défenseur), *pérdidas*
-(pertes), *restantes* (restantes), *batallas* (batailles) et *dados* (dés).
+Les scripts affichent leurs résultats, leur aide et leurs messages d'erreur en espagnol (par
+défaut), en anglais ou en français : utilisez `--lang fr` en ligne de commande, ou
+`idioma("fr")` en Python. Les noms des fonctions, des attributs et des options restent en
+espagnol. Les mots les plus courants sont *guerra* (guerre), *avance* (avancée), *tabla*
+(tableau), *atacante* (attaquant), *defensor* (défenseur), *perdidas* (pertes), *restantes*
+(restantes), *batallas* (batailles) et *dados* (dés).
 
 ## Plusieurs régions à la suite : `cc_avance.py`
 
@@ -137,24 +139,20 @@ chmod +x cc_guerra.py
 Vous pouvez ensuite le lancer directement depuis ce dossier :
 
 ```bash
-./cc_guerra.py 20 20
+./cc_guerra.py 20 20 --lang fr
 ```
 
 ```text
-Atacante 20 vs defensor 20   (defensor máx. 2 dados)
-  P(gana atacante)           =    0.5775
-  P(gana defensor)           =    0.4225
-  Pérdidas atacante          =   15.2482 ± 4.1075
-  Pérdidas defensor          =   17.5646 ± 3.6019
-  Tropas restantes atacante  =    4.7518 ± 4.1075
-  Tropas restantes defensor  =    2.4354 ± 3.6019
-  Batallas                   =   16.8711 ± 1.8410
-  (± = desviación típica de la distribución en una guerra; el cálculo es exacto)
+Attaquant 20 contre défenseur 20   (défenseur : max. 2 dés)
+  P(l'attaquant gagne)       =    0.5775
+  P(le défenseur gagne)      =    0.4225
+  Pertes attaquant           =   15.2482 ± 4.1075
+  Pertes défenseur           =   17.5646 ± 3.6019
+  Restantes attaquant        =    4.7518 ± 4.1075
+  Restantes défenseur        =    2.4354 ± 3.6019
+  Batailles                  =   16.8711 ± 1.8410
+  (± = écart type de la distribution pour une guerre ; le calcul est exact)
 ```
-
-Les lignes donnent, dans l'ordre : la probabilité que l'attaquant gagne, la probabilité que
-le défenseur gagne, les pertes de l'attaquant, les pertes du défenseur, les troupes
-restantes de l'attaquant, celles du défenseur et le nombre de batailles.
 
 Options :
 
@@ -163,6 +161,7 @@ Options :
 | `-d`, `--distribuciones` | ajoute la distribution des troupes perdues et des batailles |
 | `-t`, `--tabla` | tableau de P(l'attaquant gagne) pour toutes les paires a ≤ A, d ≤ D |
 | `-m N`, `--max-dados-defensor N` | maximum de dés du défenseur : 1, 2 (par défaut) ou 3 |
+| `-l`, `--lang` | langue des textes : `es` (par défaut), `en` ou `fr` |
 | `-h`, `--help` | aide |
 | `--version` | version |
 
@@ -217,8 +216,9 @@ Placez `cc_guerra.py` dans le même dossier que votre script (ou dans un dossier
 
 ```python
 # mon_analyse.py
-from cc_guerra import guerra, tabla
+from cc_guerra import guerra, idioma, tabla
 
+idioma("fr")                              # résumés et erreurs en français
 r = guerra(20, 20)
 print(r)                                  # le même résumé que dans le terminal
 
@@ -248,8 +248,9 @@ Avec le notebook dans le même dossier que `cc_guerra.py` (sinon, utilisez le
 `sys.path.append` de la section précédente) :
 
 ```python
-from cc_guerra import guerra, tabla
+from cc_guerra import guerra, idioma, tabla
 
+idioma("fr")
 guerra(20, 20)            # en dernière ligne de la cellule, affiche le résumé
 ```
 
@@ -263,7 +264,7 @@ r.p_atacante, r.perdidas_defensor, r.batallas
 On peut aussi le lancer comme dans le terminal, avec la commande magique `%run` :
 
 ```python
-%run cc_guerra.py 20 20 -d
+%run cc_guerra.py 20 20 -d --lang fr
 ```
 
 Si vous modifiez `cc_guerra.py` pendant que le notebook est ouvert, rechargez-le (ou
@@ -363,6 +364,11 @@ Probabilités exactes d'une seule bataille, sous forme de fractions :
 ```
 
 La clé est (troupes perdues par l'attaquant, troupes perdues par le défenseur).
+
+### `idioma(codigo=None)`
+
+Choisit la langue des textes (`"es"`, `"en"` ou `"fr"`) pour les deux scripts et renvoie la
+langue actuelle. Sans argument, elle la renvoie seulement.
 
 ## Performances et précision
 

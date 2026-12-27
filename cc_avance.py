@@ -20,12 +20,16 @@ Python (>= 3.8).
 
   Línea de comandos:      ./cc_avance.py 20 5 3 2
                           python3 cc_avance.py 20 5,3,2 --distribuciones
+                          ./cc_avance.py 20 5 3 2 --lang en     (o fr)
   Desde Python/Jupyter:   from cc_avance import avance
                           r = avance(20, [5, 3, 2])
                           print(r)                    # resumen
                           r.p_atacante                # conquistarlas todas
                           r.perdidas_atacante         # (media, sigma)
                           r.regiones[0].p_conquista   # sólo la primera
+
+Los textos salen en español; idioma("en") o idioma("fr") los cambia a inglés o
+francés (en la línea de comandos, --lang).
 
 Las tropas que el atacante deja por el camino NO cuentan como perdidas. Como en
 cc_guerra.py, sigma es la desviación típica del resultado de UNA guerra, no un
@@ -40,10 +44,11 @@ import sys
 from dataclasses import dataclass, field
 from typing import List, Optional, Sequence
 
-from cc_guerra import MediaSigma, _comprobar, _media_sigma, _sumar, _transiciones
+from cc_guerra import (_TEXTOS, MediaSigma, _comprobar, _con_idioma, _media_sigma, _sumar,
+                       _t, _transiciones, idioma)
 
-__all__ = ["avance", "ResultadoAvance", "Region"]
-__version__ = "1.0"
+__all__ = ["avance", "idioma", "ResultadoAvance", "Region"]
+__version__ = "1.1"
 
 
 @dataclass
@@ -106,25 +111,24 @@ class ResultadoAvance:
 
     def __str__(self) -> str:
         filas = [
-            ("P(gana atacante)", self.p_atacante, None),
-            ("P(gana defensor)", self.p_defensor, None),
-            ("Pérdidas atacante", *self.perdidas_atacante),
-            ("Pérdidas defensor", *self.perdidas_defensor),
-            ("Tropas restantes atacante", *self.restantes_atacante),
-            ("Tropas restantes defensor", *self.restantes_defensor),
-            ("Batallas", *self.batallas),
+            (_t("p_at"), self.p_atacante, None),
+            (_t("p_def"), self.p_defensor, None),
+            (_t("perd_at"), *self.perdidas_atacante),
+            (_t("perd_def"), *self.perdidas_defensor),
+            (_t("rest_at"), *self.restantes_atacante),
+            (_t("rest_def"), *self.restantes_defensor),
+            (_t("batallas"), *self.batallas),
         ]
-        txt = [f"Atacante {self.atacante} vs regiones "
-               f"{' + '.join(map(str, self.defensores))} = {self.defensor}"
-               f"   (defensor máx. {self.max_dados_defensor} dados)"]
+        txt = [_t("av_titulo", self.atacante, " + ".join(map(str, self.defensores)), self.defensor)
+               + "   " + _t("dados", self.max_dados_defensor)]
         for nombre, v, s in filas:
             txt.append(f"  {nombre:26s} = {v:9.4f}" + ("" if s is None else f" ± {s:.4f}"))
-        txt.append("\n  región  defensor  P(conquista)  tropas que entran si la conquista")
+        txt.append(f"\n  {_t('av_region'):>6s}  {_t('av_defensor'):>8s}  {_t('av_conquista'):>12s}"
+                   f"  {_t('av_entran')}")
         for i, r in enumerate(self.regiones, 1):
             t = "-" if r.tropas_avance is None else "{:.4f} ± {:.4f}".format(*r.tropas_avance)
             txt.append(f"  {i:6d}  {r.defensor:8d}  {r.p_conquista:12.4f}  {t}")
-        txt.append("\n  (± = desviación típica de la distribución en una guerra; "
-                   "el cálculo es exacto)")
+        txt.append("\n  " + _t("sigma"))
         return "\n".join(txt)
 
     def _repr_pretty_(self, p, cycle):             # bonito en Jupyter/IPython
@@ -146,13 +150,13 @@ def avance(atacante: int, defensores: Sequence[int], max_dados_defensor: int = 2
     (3, 10)
     """
     if isinstance(defensores, (str, bytes)):
-        raise TypeError("defensores debe ser una lista de enteros, p. ej. [5, 3, 2].")
+        raise TypeError(_t("e_lista"))
     try:
         lista = list(defensores)
     except TypeError:
         lista = [defensores]                        # un solo número: una región
     if not lista:
-        raise ValueError("Hace falta al menos una región que atacar.")
+        raise ValueError(_t("e_vacia"))
     Ds = [_comprobar(atacante, d, max_dados_defensor)[1] for d in lista]
     A, _, m = _comprobar(atacante, lista[0], max_dados_defensor)
     trans = _transiciones(m)
@@ -292,24 +296,26 @@ def _lista(texto: str) -> List[int]:
     try:
         return [int(x) for x in texto.strip("[] ,").replace(",", " ").split()]
     except ValueError:
-        raise argparse.ArgumentTypeError(f"lista de tropas no válida: {texto!r}")
+        raise argparse.ArgumentTypeError(_t("e_texto", texto))
 
 
 def main(argv=None) -> int:
+    return _con_idioma(_main, argv)
+
+
+def _main(argv) -> int:
     ap = argparse.ArgumentParser(
         prog="cc_avance.py",
-        description="Cálculo exacto (cadena de Markov) de una guerra de Conquer Club en la "
-                    "que el atacante conquista varias regiones seguidas, avanzando cada vez "
-                    "con todas las tropas menos una.",
-        epilog="Ejemplos:  cc_avance.py 20 5 3 2    cc_avance.py 20 5,3,2 -d")
-    ap.add_argument("atacante", type=int, help="tropas del atacante (>= 2)")
+        description=_t("h_avance"),
+        epilog=_t("h_ejemplos") + "  cc_avance.py 20 5 3 2    cc_avance.py 20 5,3,2 -d")
+    ap.add_argument("atacante", type=int, help=_t("h_atacante"))
     ap.add_argument("defensores", type=_lista, nargs="+",
-                    help="tropas de cada región del defensor, en el orden de ataque "
-                         "(separadas por espacios o comas)")
+                    help=_t("h_defensores"))
     ap.add_argument("-m", "--max-dados-defensor", type=int, default=2, choices=[1, 2, 3],
-                    help="máximo de dados del defensor (def. 2, regla de Conquer Club)")
+                    help=_t("h_dados"))
     ap.add_argument("-d", "--distribuciones", action="store_true",
-                    help="mostrar también las distribuciones de pérdidas y de batallas")
+                    help=_t("h_dist"))
+    ap.add_argument("-l", "--lang", choices=list(_TEXTOS), help=_t("h_lang"))
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = ap.parse_args(argv)
 
