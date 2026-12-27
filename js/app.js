@@ -4,7 +4,7 @@
 const $ = (id) => document.getElementById(id);
 
 // Textos de la interfaz. El idioma lo fija <html lang> en cada página:
-// index.html (inglés) y es.html (español).
+// index.html (inglés), es.html (español) y fr.html (francés).
 const TEXTOS = {
   es: {
     python: "Python en el navegador con Pyodide",
@@ -76,10 +76,45 @@ const TEXTOS = {
     colAt: "P(attacker loses k)", colDef: "P(defender loses k)", colBat: "P(lasts k battles)",
     celda: (a, d) => `Attacker ${a} vs defender ${d}`,
   },
+  fr: {
+    python: "Python dans le navigateur avec Pyodide",
+    listoGuerra: "Prêt. Saisissez les troupes et cliquez sur « Calculer la guerre ».",
+    listoAvance: "Prêt. Saisissez les troupes et cliquez sur « Calculer l’avancée ».",
+    errorCarga: "Impossible de charger Python : ",
+    minAtacante: "L’attaquant a besoin d’au moins 2 troupes.",
+    minDefensor: "Le défenseur a besoin d’au moins 1 troupe.",
+    maxTropas: (n) => `Maximum ${n} troupes par camp.`,
+    maxTabla: (n) => `Le tableau accepte jusqu’à ${n} troupes par camp.`,
+    sinRegiones: "Saisissez les troupes d’au moins une région.",
+    malRegiones: "Saisissez les régions sous forme de nombres entiers supérieurs à 0 séparés par des virgules, par exemple : 5, 3, 2.",
+    separa: "Séparez les régions par des virgules ou des espaces.",
+    resumen: (n, t) => `${n} région${n === 1 ? "" : "s"}, ${t} troupe${t === 1 ? "" : "s"} en défense au total.`,
+    omitida: (n) => ` (distribution des batailles omise : seulement jusqu’à ${n} troupes au total)`,
+    faltan: (n) => `. Pour conquérir ${n} région${n === 1 ? "" : "s"}, il faut au moins ${n + 1} troupes`,
+    calculando: "Calcul en cours…",
+    calculandoTabla: "Calcul du tableau…",
+    calculado: (t) => `Calculé en ${t}`,
+    tablaCalculada: (t) => `Tableau calculé en ${t}.`,
+    tituloGuerra: (a, d, m) => `Attaquant ${a} contre défenseur ${d} · défenseur avec ${m > 1 ? `jusqu’à ${m} dés` : "1 dé"}`,
+    tituloAvance: (a, n, t, m) => `Attaquant ${a} contre ${n} région${n === 1 ? "" : "s"} (${t} troupe${t === 1 ? "" : "s"}) · défenseur avec ${m > 1 ? `jusqu’à ${m} dés` : "1 dé"}`,
+    tituloTabla: (a, d, m) => `P(l’attaquant gagne) · attaquant 2–${a}, défenseur 1–${d} · ${m > 1 ? `jusqu’à ${m} dés` : "1 dé"} en défense`,
+    perdidasAt: "Troupes perdues par l’attaquant",
+    perdidasDef: "Troupes perdues par le défenseur",
+    ejePerdidas: "troupes perdues",
+    duracion: "Durée de la guerre",
+    ejeBatallas: "nombre de batailles",
+    sinDist: (m, s) => `Moyenne ${m} ± ${s} batailles.<br>
+      Cochez la case pour voir la distribution complète.`,
+    subGrafico: (m, s) => `Moyenne ${m} · σ ${s} (ligne en tirets ; bande ±σ)`,
+    dura: (k) => `${k} bataille${k === 1 ? "" : "s"}`,
+    pierde: (k) => `perd ${k} troupe${k === 1 ? "" : "s"}`,
+    colAt: "P(l’attaquant perd k)", colDef: "P(le défenseur perd k)", colBat: "P(dure k batailles)",
+    celda: (a, d) => `Attaquant ${a} contre défenseur ${d}`,
+  },
 };
-const IDIOMA = document.documentElement.lang === "es" ? "es" : "en";
+const IDIOMA = document.documentElement.lang in TEXTOS ? document.documentElement.lang : "en";
 const TXT = TEXTOS[IDIOMA];
-const PCT = IDIOMA === "es" ? " %" : "%";
+const PCT = IDIOMA === "en" ? "%" : " %";
 
 const LIMITE_GUERRA = 2000;      // tropas por bando
 const LIMITE_BATALLAS = 800;     // A + D máximo para la distribución de batallas
@@ -140,14 +175,14 @@ function guardarURL(cual, url) {
   if (cual === pestana) ponerURL(url);
 }
 
-// El botón de idioma lleva a la otra página con el mismo cálculo.
+// Las banderas llevan a las otras páginas con el mismo cálculo.
 function ponerURL(url) {
   history.replaceState(null, "", url);
   enlazarIdioma();
 }
 function enlazarIdioma() {
-  const b = $("btn-idioma");
-  b.href = b.getAttribute("href").split("?")[0] + location.search;
+  for (const a of document.querySelectorAll(".idiomas a"))
+    a.href = a.getAttribute("href").split("?")[0] + location.search;
 }
 
 function calcularPestana() {

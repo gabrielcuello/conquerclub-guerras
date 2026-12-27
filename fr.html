@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculateur de guerres · Conquer Club</title>
+  <meta name="description" content="Calcul exact des guerres de Risk selon les règles de Conquer Club : probabilité de gagner, troupes perdues et nombre de batailles.">
+  <link rel="alternate" hreflang="en" href="https://gabrielcuello.github.io/conquerclub-guerras/">
+  <link rel="alternate" hreflang="es" href="https://gabrielcuello.github.io/conquerclub-guerras/es.html">
+  <link rel="alternate" hreflang="fr" href="https://gabrielcuello.github.io/conquerclub-guerras/fr.html">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor">
+      <img class="logo" src="favicon.svg" alt="" width="76" height="76">
+      <h1>Calculateur de guerres</h1>
+      <nav class="idiomas" aria-label="Langue">
+        <a href="./" hreflang="en" lang="en" title="English"><img src="img/us.svg" alt="English" width="30" height="20"></a>
+        <a href="es.html" hreflang="es" lang="es" title="Español"><img src="img/ar.svg" alt="Español" width="30" height="20"></a>
+      </nav>
+      <p class="subtitulo">Calcul <strong>exact</strong> (chaîne de Markov, sans simulation) d’une guerre de Risk selon les règles de Conquer Club.</p>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <div class="pestanas" role="tablist" aria-label="Type de calcul">
+      <button id="tab-guerra" type="button" role="tab" aria-controls="panel-guerra" aria-selected="true">Une région</button>
+      <button id="tab-avance" type="button" role="tab" aria-controls="panel-avance" aria-selected="false" tabindex="-1">Régions successives</button>
+    </div>
+
+    <div id="panel-guerra" role="tabpanel" aria-labelledby="tab-guerra">
+      <form id="formulario" class="tarjeta formulario" novalidate>
+        <div class="campos">
+          <label class="campo">
+            <span>Troupes de l’attaquant</span>
+            <input id="atacante" type="number" min="2" max="2000" step="1" value="20" required>
+          </label>
+          <span class="vs" aria-hidden="true">vs</span>
+          <label class="campo">
+            <span>Troupes du défenseur</span>
+            <input id="defensor" type="number" min="1" max="2000" step="1" value="20" required>
+          </label>
+          <label class="campo">
+            <span>Max. de dés du défenseur</span>
+            <select id="dados">
+              <option value="1">1</option>
+              <option value="2" selected>2 (Conquer Club)</option>
+              <option value="3">3</option>
+            </select>
+          </label>
+        </div>
+        <label class="casilla">
+          <input id="con-batallas" type="checkbox" checked>
+          Calculer aussi la distribution du nombre de batailles
+        </label>
+        <div class="botones">
+          <button id="btn-guerra" type="submit" class="primario" disabled>Calculer la guerre</button>
+          <button id="btn-tabla" type="button" class="secundario" disabled>Tableau des probabilités</button>
+        </div>
+        <p id="estado" class="estado" role="status" aria-live="polite">
+          <span class="girador" aria-hidden="true"></span> Chargement de Python dans le navigateur…
+        </p>
+      </form>
+
+      <section id="res-guerra" class="resultados" hidden>
+        <div class="tarjeta">
+          <h2 id="titulo-guerra"></h2>
+          <div class="probabilidades">
+            <div class="heroe atacante">
+              <span class="etiqueta">L’attaquant gagne</span>
+              <span id="p-at" class="numero"></span>
+            </div>
+            <div class="heroe defensor">
+              <span class="etiqueta">Le défenseur gagne</span>
+              <span id="p-def" class="numero"></span>
+            </div>
+          </div>
+          <div class="barra-prob" aria-hidden="true">
+            <div id="barra-at" class="tramo at"></div>
+            <div id="barra-def" class="tramo def"></div>
+          </div>
+
+          <div class="cifras">
+            <div class="cifra"><span class="etiqueta">Pertes de l’attaquant</span><span id="c-pa" class="valor"></span></div>
+            <div class="cifra"><span class="etiqueta">Pertes du défenseur</span><span id="c-pd" class="valor"></span></div>
+            <div class="cifra"><span class="etiqueta">Restantes de l’attaquant</span><span id="c-ra" class="valor"></span></div>
+            <div class="cifra"><span class="etiqueta">Restantes du défenseur</span><span id="c-rd" class="valor"></span></div>
+            <div class="cifra"><span class="etiqueta">Batailles (lancers)</span><span id="c-b" class="valor"></span></div>
+          </div>
+          <p class="nota">± est l’écart type de la distribution pour une guerre : de combien le résultat varie d’une guerre à l’autre. Ce n’est pas une erreur ; le calcul est exact.</p>
+        </div>
+
+        <div class="graficos">
+          <figure class="tarjeta grafico" id="g-at"></figure>
+          <figure class="tarjeta grafico" id="g-def"></figure>
+          <figure class="tarjeta grafico" id="g-bat"></figure>
+        </div>
+
+        <details class="tarjeta tabla-datos">
+          <summary>Voir les distributions sous forme de tableau</summary>
+          <div id="tabla-dist" class="desplazable"></div>
+        </details>
+      </section>
+
+      <section id="res-tabla" class="resultados" hidden>
+        <div class="tarjeta">
+          <h2 id="titulo-tabla"></h2>
+          <p class="nota">Lignes : troupes de l’attaquant. Colonnes : troupes du défenseur. Le bleu favorise l’attaquant ; l’orange, le défenseur. Survolez une case pour voir sa valeur ; cliquez dessus pour calculer cette guerre en détail.</p>
+          <div class="leyenda-mapa" aria-hidden="true">
+            <span>0</span><div class="degradado"></div><span>1</span>
+          </div>
+          <div id="mapa" class="desplazable"></div>
+        </div>
+      </section>
+    </div>
+
+    <div id="panel-avance" role="tabpanel" aria-labelledby="tab-avance" hidden>
+      <form id="form-avance" class="tarjeta formulario" novalidate>
+        <p class="explicacion">L’attaquant conquiert les régions l’une après l’autre. Après chaque conquête, il laisse 1 troupe et avance avec toutes les autres.</p>
+        <div class="campos">
+          <label class="campo">
+            <span>Troupes de l’attaquant</span>
+            <input id="av-atacante" type="number" min="2" max="2000" step="1" value="20" required>
+          </label>
+          <span class="vs" aria-hidden="true">vs</span>
+          <label class="campo ancho">
+            <span>Troupes de chaque région, dans l’ordre d’attaque</span>
+            <input id="av-regiones" type="text" inputmode="text" autocomplete="off" value="5, 3, 2" placeholder="5, 3, 2" aria-describedby="av-resumen" required>
+          </label>
+          <label class="campo">
+            <span>Max. de dés du défenseur</span>
+            <select id="av-dados">
+              <option value="1">1</option>
+              <option value="2" selected>2 (Conquer Club)</option>
+              <option value="3">3</option>
+            </select>
+          </label>
+        </div>
+        <p id="av-resumen" class="nota"></p>
+        <label class="casilla">
+          <input id="av-con-batallas" type="checkbox" checked>
+          Calculer aussi la distribution du nombre de batailles
+        </label>
+        <div class="botones">
+          <button id="btn-avance" type="submit" class="primario" disabled>Calculer l’avancée</button>
+        </div>
+        <p id="av-estado" class="estado" role="status" aria-live="polite">
+          <span class="girador" aria-hidden="true"></span> Chargement de Python dans le navigateur…
+        </p>
+      </form>
+
+      <section id="res-avance" class="resultados" hidden>
+        <div class="tarjeta">
+          <h2 id="av-titulo"></h2>
+          <div class="probabilidades">
+            <div class="heroe atacante">
+              <span class="etiqueta">L’attaquant conquiert tout</span>
+              <span id="av-p-at" class="numero"></span>
+            </div>
+            <div class="heroe defensor">
+              <span class="etiqueta">Le défenseur résiste</span>
+              <span id="av-p-def" class="numero"></span>
+            </div>
+          </div>
+          <div class="barra-prob" aria-hidden="true">
+            <div id="av-barra-at" class="tramo at"></div>
+            <div id="av-barra-def" class="tramo def"></div>
+          </div>
+
+          <div class="cifras">
+            <div class="cifra"><span class="etiqueta">Pertes de l’attaquant</span><span id="av-c-pa" class="valor"></span></div>
+            <div class="cifra"><span class="etiqueta">Pertes du défenseur</span><span id="av-c-pd" class="valor"></span></div>
+            <div class="cifra"><span class="etiqueta">Restantes de l’attaquant</span><span id="av-c-ra" class="valor"></span></div>
+            <div class="cifra"><span class="etiqueta">Restantes du défenseur</span><span id="av-c-rd" class="valor"></span></div>
+            <div class="cifra"><span class="etiqueta">Batailles (lancers)</span><span id="av-c-b" class="valor"></span></div>
+          </div>
+          <p class="nota">Les troupes restantes de l’attaquant comprennent celles qu’il laisse en chemin. ± est l’écart type du résultat d’une guerre à l’autre, pas une erreur ; le calcul est exact.</p>
+        </div>
+
+        <div class="tarjeta">
+          <h2>Région par région</h2>
+          <div class="desplazable">
+            <table class="regiones">
+              <thead><tr><th>Région</th><th>Défenseurs</th><th class="col-barra">Probabilité de la conquérir</th><th>Troupes qui y entrent</th></tr></thead>
+              <tbody id="av-regiones-res"></tbody>
+            </table>
+          </div>
+          <p class="nota">Pour conquérir une région, il faut avoir conquis toutes les précédentes. « Troupes qui y entrent » est la moyenne ± σ dans les cas où elle est conquise.</p>
+        </div>
+
+        <div class="graficos">
+          <figure class="tarjeta grafico" id="av-g-at"></figure>
+          <figure class="tarjeta grafico" id="av-g-def"></figure>
+          <figure class="tarjeta grafico" id="av-g-bat"></figure>
+        </div>
+
+        <details class="tarjeta tabla-datos">
+          <summary>Voir les distributions sous forme de tableau</summary>
+          <div id="av-tabla-dist" class="desplazable"></div>
+        </details>
+      </section>
+    </div>
+
+    <section class="tarjeta reglas">
+      <h2>Règles et méthode</h2>
+      <ul>
+        <li>À chaque bataille, l’attaquant lance min(3, a − 1) dés et le défenseur min(2, d) (ou le maximum choisi), où a et d sont leurs troupes.</li>
+        <li>Les dés sont comparés du plus fort au plus faible ; en cas d’égalité, le défenseur gagne.</li>
+        <li>La guerre se termine quand le défenseur n’a plus de troupes ou que l’attaquant n’en a plus qu’une.</li>
+        <li>En avançant à travers plusieurs régions, l’attaquant laisse 1 troupe après chaque conquête et entre avec les autres. Il gagne s’il les conquiert toutes ; s’il entre dans une région avec 1 seule troupe, il ne peut plus continuer.</li>
+        <li>Les calculs sont faits par les scripts <code>cc_guerra.py</code> et <code>cc_avance.py</code> eux-mêmes, exécutés dans votre navigateur avec <a href="https://pyodide.org" target="_blank" rel="noopener">Pyodide</a>. Rien n’est envoyé à un serveur.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="pie contenedor">
+    <span id="version"></span> · <a href="cc_guerra.py" download>Télécharger cc_guerra.py</a> · <a href="cc_avance.py" download>Télécharger cc_avance.py</a>
+  </footer>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <script src="js/app.js"></script>
+</body>
+</html>

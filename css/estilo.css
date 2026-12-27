@@ -63,13 +63,11 @@ code { font-family: var(--mono); font-size: .9em; }
 .logo { grid-row: 1 / 3; width: 76px; height: 76px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.25)); }
 .cabecera .subtitulo { grid-column: 2 / -1; }
 
-.idioma {
-  align-self: start; padding: 6px 14px;
-  border: 1px solid rgba(255,255,255,.55); border-radius: 10px;
-  color: #fff; font-size: .9rem; font-weight: 600; text-decoration: none;
-}
-.idioma:hover { background: rgba(255,255,255,.18); }
-.idioma:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.idiomas { align-self: start; display: flex; gap: 4px; }
+.idiomas a { padding: 8px 6px; border-radius: 8px; line-height: 0; }
+.idiomas img { width: 30px; height: 20px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.55); }
+.idiomas a:hover { background: rgba(255,255,255,.22); }
+.idiomas a:focus-visible { outline: 2px solid #fff; }
 
 /* ---- Tarjetas ---- */
 .tarjeta {
@@ -233,7 +231,7 @@ thead th { position: sticky; top: 0; background: var(--superficie); }
   .logo { grid-row: 1; width: 44px; height: 44px; }
   .cabecera h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
   .cabecera .subtitulo { grid-column: 1 / -1; margin-top: 10px; }
-  .idioma { align-self: center; }
+  .idiomas { align-self: center; gap: 0; }
   .vs { display: none; }
   .tarjeta { padding: 18px 16px; }
   .pestanas { padding-left: 6px; }

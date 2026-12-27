@@ -1,10 +1,11 @@
 # cc_guerra.py — exact calculation of Conquer Club wars
 
-**English** · [Español](README.es.md)
+**English** · [Español](README.es.md) · [Français](README.fr.md)
 
 **Browser calculator:** https://gabrielcuello.github.io/conquerclub-guerras/
-(nothing to install). The home page is in English; the Spanish version is at
-https://gabrielcuello.github.io/conquerclub-guerras/es.html
+(nothing to install). The home page is in English; it is also available in
+[Spanish](https://gabrielcuello.github.io/conquerclub-guerras/es.html) and
+[French](https://gabrielcuello.github.io/conquerclub-guerras/fr.html).
 
 `cc_guerra.py` calculates the **exact** outcome of a Risk war under Conquer Club rules:
 an attacker with *A* troops assaults a defender with *D* troops, battle after battle,
@@ -110,8 +111,8 @@ You can share a specific calculation with a link: add `?a=20&d=20&m=2` to the ad
 with [Pyodide](https://pyodide.org) (Python compiled to WebAssembly). There is no server
 and no translation to JavaScript: if you change the script, the page uses the new version.
 
-Files: `index.html` (English), `es.html` (Spanish), `css/estilo.css`, `js/app.js`
-(interface and charts, with the texts in both languages) and `js/worker.js` (loads Python
+Files: `index.html` (English), `es.html` (Spanish), `fr.html` (French), `img/` (flags), `css/estilo.css`, `js/app.js`
+(interface and charts, with the texts in all three languages) and `js/worker.js` (loads Python
 and calls `guerra()`, `tabla()` and `avance()`).
 
 To try it on your computer you need a local server (opening the file with a double click
