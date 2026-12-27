@@ -61,7 +61,7 @@ r.regiones[1].tropas_avance     # (mean, σ) of the troops moving into it, if co
 The result has the same fields as that of `guerra()` (see the quick reference), plus
 `defensores` and `regiones`. Troops the attacker leaves behind along the way do not count
 as lost: they are included in `restantes_atacante`. The notebook
-`guerras_avanzando.ipynb` (in Spanish) contains examples with plots.
+`guerras_avanzando_en.ipynb` contains examples with plots.
 
 On the web page, this calculation is in the “Several regions, advancing” tab.
 To share it with a link: `?a=20&r=5,3,2&m=2`.

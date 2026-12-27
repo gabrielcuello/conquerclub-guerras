@@ -62,7 +62,7 @@ r.regiones[1].tropas_avance     # (moyenne, σ) des troupes qui y entrent, si el
 Le résultat a les mêmes champs que celui de `guerra()` (voir la référence rapide), plus
 `defensores` et `regiones`. Les troupes que l'attaquant laisse en chemin ne comptent pas
 comme perdues : elles sont incluses dans `restantes_atacante`. Le notebook
-`guerras_avanzando.ipynb` (en espagnol) contient des exemples avec des graphiques.
+`guerras_avanzando_fr.ipynb` contient des exemples avec des graphiques.
 
 Sur la page web, ce calcul se trouve dans l'onglet « Régions successives ».
 Pour le partager avec un lien : `?a=20&r=5,3,2&m=2`.
