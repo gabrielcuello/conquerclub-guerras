@@ -4,6 +4,7 @@ guerras.md
 guerras.py
 guerras.txt
 informe/
+prompt_guerras_*.md
 
 # Archivos generados
 __pycache__/
