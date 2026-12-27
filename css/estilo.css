@@ -239,3 +239,9 @@ thead th { position: sticky; top: 0; background: var(--superficie); }
   .pestanas { padding-left: 6px; }
   .pestanas button { padding: 10px 12px; font-size: .88rem; }
 }
+
+/* Pantallas muy estrechas: las dos pestañas caben en una sola línea */
+@media (max-width: 370px) {
+  .pestanas { padding-left: 0; }
+  .pestanas button { padding: 11px 8px; font-size: .78rem; white-space: nowrap; }
+}
